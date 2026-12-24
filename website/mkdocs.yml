@@ -1,4 +1,4 @@
-# The website. To see it:  mkdocs serve -f website/mkdocs.yml   (README.md says more)
+# The website. To see it:  python website/website.py   (README.md says more)
 site_name: CLAuDE
 site_description: A simple climate model of a planet's atmosphere, and how it works
 repo_url: https://github.com/Planet-Factory/claude

@@ -4,23 +4,23 @@ This folder builds a website from the documentation in [`docs/`](../docs). The M
 
 ## See it on your computer
 
-Run these once, in the main folder:
+In the main folder, run:
 
 ```
-python3 -m venv website/venv
-source website/venv/bin/activate
-pip install -r website/requirements.txt
+python website/website.py
 ```
 
-(On Windows: `python -m venv website\venv`, then `website\venv\Scripts\activate`.)
+It opens the website in your browser, and updates it when you save a page, a document or a part of the theme. Press Ctrl+C to stop it. (If your computer doesn't know `python`, try `python3`.)
 
-Then start the site, and open the address it prints:
+The first time, it makes a virtual environment in `website/venv/` and installs the packages in `requirements.txt` there, which needs an internet connection.
+
+## Build the files for a web server
 
 ```
-mkdocs serve -f website/mkdocs.yml
+python website/website.py build
 ```
 
-It rebuilds when you save a page, a document or a part of the theme. To build the files into `website/site/` instead, run `mkdocs build -f website/mkdocs.yml`.
+This writes the finished website to `website/site/`. Copy everything in that folder to any web server; it needs no Python there, and works in a subfolder too. Opening the files directly from the disk doesn't work: browsers then block the search and the interactive parts.
 
 ## Add a page
 
@@ -94,8 +94,9 @@ Words that link to the glossary become `<glossary-term>` elements by themselves,
 | | |
 |---|---|
 | `pages/` | The pages |
+| `website.py` | Shows or builds the website, and sets up what that needs |
 | `mkdocs.yml` | The menu and settings, for [MkDocs](https://www.mkdocs.org) |
 | `docs_sections.py` | Puts the sections into the pages |
-| `test_docs_sections.py` | Its tests: `python website/test_docs_sections.py` |
+| `test_docs_sections.py` | Its tests: `website/venv/bin/python website/test_docs_sections.py`, after `website.py` has run once |
 | `theme/` | The page template, the style and the elements |
 | `theme/fonts/` | STIX Two Math, the font of the formulas, and its licence ([SIL Open Font License](theme/fonts/OFL.txt)) |
