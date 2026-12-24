@@ -1,0 +1,3 @@
+# building the website (not needed to run CLAuDE)
+mkdocs==1.6.1
+markdown-it-py>=3.0        # reads Markdown as GitHub does
