@@ -2,9 +2,11 @@
 
 | You want to | Read |
 |---|---|
-| Install CLAuDE and run it | [START_HERE.md](START_HERE.md) |
-| Understand how the model works, or find your way around the code | [model/README.md](../model/README.md) |
-| Know how long a run takes, and what it will show | [PERFORMANCE.md](PERFORMANCE.md) |
-| See what is still wrong, and what might fix it | [NEXT_STEPS.md](NEXT_STEPS.md) |
-| Report a bug, or contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Install CLAuDE, run it and set up a planet | [Getting started](getting_started.md) |
+| Understand how the model works | [How it works](how_it_works.md) |
+| Look up a term | [Glossary](glossary.md) |
+| Choose a resolution, and know how long a run takes | [Performance](PERFORMANCE.md) |
+| Find or change something in the code | [Code guide](code_guide.md) |
+| See what is still wrong, and what might fix it | [Next steps](NEXT_STEPS.md) |
+| Report a bug, or contribute | [Contributing](CONTRIBUTING.md) |
 | Find out why something is the way it is | [The research record](research/README.md) |
