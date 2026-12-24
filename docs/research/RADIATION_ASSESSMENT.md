@@ -28,7 +28,7 @@ The best configuration (the new defaults) agrees with the observed map on 42% of
 the deserts (16% of the land against 27%: Australia's interior, Arabia and southern Africa too wet)
 and the too-small daily cycle; section 9 says what would fix them.
 
-![Observed and modelled biomes, after](docs/radiation_assessment/after_biomes.png)
+![Observed and modelled biomes, after](../radiation_assessment/after_biomes.png)
 
 
 ## 1. How the model was judged
@@ -181,7 +181,7 @@ the fixed effect's climate; a slightly weaker water vapour part, c ~1.7, would m
 biomes improved again: **40.8%**, with the Köppen group right on **66.4%** of the land (the best of
 any run), station temperatures RMS 6.7 C, bias +1.0 C.
 
-![The computed greenhouse effect's biomes](docs/radiation_assessment/computed_biomes.png)
+![The computed greenhouse effect's biomes](../radiation_assessment/computed_biomes.png)
 
 
 ### 3.4 Which to use
