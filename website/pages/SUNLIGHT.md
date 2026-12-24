@@ -2,7 +2,11 @@
 
 Where the planet's energy comes from, and how it leaves again.
 
+<sun-angle>
+
 {{ section "docs/HOW_IT_WORKS.md" "Sunlight" }}
+
+</sun-angle>
 
 {{ section "docs/HOW_IT_WORKS.md" "Heat radiated to space" }}
 

@@ -4,3 +4,4 @@ model/build_app.log
 
 # the built website
 website/site/
+website/venv/

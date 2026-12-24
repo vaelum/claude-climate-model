@@ -1,0 +1,98 @@
+# The website
+
+This folder builds a website from the documentation in [`docs/`](../docs). The Markdown files there stay the only source of the text: a page here says which of their sections to show, and adds what only a website can, such as interactive drawings.
+
+## See it on your computer
+
+Run these once, in the main folder:
+
+```
+python3 -m venv website/venv
+source website/venv/bin/activate
+pip install -r website/requirements.txt
+```
+
+(On Windows: `python -m venv website\venv`, then `website\venv\Scripts\activate`.)
+
+Then start the site, and open the address it prints:
+
+```
+mkdocs serve -f website/mkdocs.yml
+```
+
+It rebuilds when you save a page, a document or a part of the theme. To build the files into `website/site/` instead, run `mkdocs build -f website/mkdocs.yml`.
+
+## Add a page
+
+1. Write a Markdown file in `pages/`, with a title and a sentence or two of introduction.
+2. Name the sections to show, each on its own line:
+
+   ```
+   # Rain and clouds
+
+   Why air rises, and what happens to the water in it.
+
+   {{ section "docs/HOW_IT_WORKS.md" "Water" }}
+   ```
+
+3. Add the page to the menu, under `nav` in `mkdocs.yml`.
+
+A section is everything under a heading, up to the next heading of the same or a higher level. If a title occurs twice in a file, name its parent too: `"The grid > Pixels"`. If there is no such heading, the build stops and says so. When you rename a heading in `docs/`, build the site to find the pages that show it.
+
+Don't copy text from the documents. If a section doesn't read well on its own, improve it in its document.
+
+These options can follow the title:
+
+| Option | What it does |
+|---|---|
+| `level=3` | Sets the level of the section's first headings on the page; 2 unless given |
+| `heading=no` | Leaves the heading out, and shows what is under it |
+| `subsections=no` | Shows only the text before the first subheading |
+| `wrap="20 layers" in="my-element"` | Puts the element `<my-element>` around that phrase, which must occur once |
+
+A page can stand for a whole document. Begin it with these lines, and links to that document lead to the page:
+
+```
+---
+covers: docs/GLOSSARY.md
+---
+```
+
+Every document also gets a plain page of its own, so that all links lead somewhere.
+
+## Add an interactive element
+
+An element wraps around a section. Leave blank lines between them:
+
+```
+<sigma-layers>
+
+{{ section "docs/HOW_IT_WORKS.md" "Vertical layers" }}
+
+</sigma-layers>
+```
+
+1. Choose a name with a hyphen, and write `theme/elements/<name>.js`. `sigma-layers.js` is a good one to start from.
+2. Add the name to the list in `theme/elements/all.js`.
+3. Put it around a section in a page.
+
+`theme/elements/parts.js` has the shared parts: a slider, a frame for the drawing, and the sentence under it. An element should:
+
+- **leave the text as it is,** so that the page still reads well without JavaScript;
+- **use the model's own formulas,** and name the function each one comes from;
+- **work with a mouse, the keyboard and touch,** on a screen 320 pixels wide;
+- **say in words what the drawing shows,** for people who can't see it or don't know how to read it;
+- **use the colours in `theme/style.css`,** which change between light and dark;
+- **load nothing from other sites.**
+
+Words that link to the glossary become `<glossary-term>` elements by themselves, and show their meaning when clicked.
+
+## What is where
+
+| | |
+|---|---|
+| `pages/` | The pages |
+| `mkdocs.yml` | The menu and settings, for [MkDocs](https://www.mkdocs.org) |
+| `docs_sections.py` | Puts the sections into the pages |
+| `test_docs_sections.py` | Its tests: `python website/test_docs_sections.py` |
+| `theme/` | The page template, the style and the elements |
