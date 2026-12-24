@@ -14,6 +14,7 @@ can't silently empty a page. Options, after the title:
 
     level=3              the level of the section's first headings on the page (2 unless given)
     heading=no           leave the heading out, and show only what is under it
+    subsections=no       only the text before the section's first subheading
     wrap="20 layers" in="my-element"
                          put the HTML element <my-element> around that phrase
 
@@ -115,6 +116,14 @@ class Document:
         '''the headings of a section: its own, and those under it'''
         return [other for other in self.headings if heading.start <= other.start < heading.end]
 
+    def shown(self, include):
+        '''what an Include shows: its heading, its first and last tokens, and the headings between them'''
+        heading = self.find(include.title)
+        inside = self.inside(heading)
+        start = heading.start if include.show_heading else heading.start + 3     # (a heading is three tokens)
+        end = heading.end if include.show_subsections or len(inside) == 1 else inside[1].start
+        return heading, start, end, [other for other in inside if start <= other.start < end]
+
 
 class Include:
     '''a {{ section ... }} line'''
@@ -122,7 +131,7 @@ class Include:
     def __init__(self, path, title, options):
         self.path, self.title = path, title
         given = {name: quoted or bare for name, quoted, bare in OPTION.findall(options)}
-        unknown = set(given) - {'level', 'heading', 'wrap', 'in'}
+        unknown = set(given) - {'level', 'heading', 'subsections', 'wrap', 'in'}
         if unknown or OPTION.sub('', options).strip():
             raise PluginError(f'can\'t read the options "{options.strip()}" of the section "{title}"')
         if ('wrap' in given) != ('in' in given):
@@ -132,6 +141,7 @@ class Include:
             raise PluginError(f'the section "{title}" has level={level}, which must be a number from 1 to 6')
         self.level = int(level)
         self.show_heading = given.get('heading', 'yes') != 'no'
+        self.show_subsections = given.get('subsections', 'yes') != 'no'
         self.phrase, self.element = given.get('wrap'), given.get('in')
 
 
@@ -298,9 +308,8 @@ class PageBuilder:
 
     def section(self, include):
         document = self.site.document(include.path)
-        heading = document.find(include.title)
-        start = heading.start if include.show_heading else heading.start + 3
-        tokens = document.tokens[start:heading.end]
+        heading, start, end, _ = document.shown(include)
+        tokens = document.tokens[start:end]
         if include.phrase:
             tokens = copy.deepcopy(tokens)
             wrap_phrase(tokens, include.phrase, include.element)
@@ -386,11 +395,9 @@ def note_sections(path, text, file):
             anchors |= Document(path, piece).slugs()
         else:
             document = site.document(piece.path)
-            heading = document.find(piece.title)
-            for inner in document.inside(heading):
-                if inner is not heading or piece.show_heading:
-                    site.shown.setdefault((piece.path, inner.slug), []).append(file)
-                    anchors.add(inner.slug)
+            for heading in document.shown(piece)[3]:
+                site.shown.setdefault((piece.path, heading.slug), []).append(file)
+                anchors.add(heading.slug)
 
 
 def with_page(path, build):

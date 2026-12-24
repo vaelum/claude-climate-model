@@ -26,4 +26,13 @@ nav:
   - README.md
   - Getting started: GETTING_STARTED.md
   - How it works:
+      - Overview: HOW_IT_WORKS.md
+      - The grid: GRID.md
+      - Sunlight and heat: SUNLIGHT.md
       - Wind: WIND.md
+      - Air on the move: AIR.md
+      - Rain and clouds: WATER.md
+      - Ice, sea and mountains: SURFACE.md
+      - References: REFERENCES.md
+  - Glossary: GLOSSARY.md
+  - Research record: RESEARCH.md

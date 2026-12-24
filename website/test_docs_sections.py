@@ -438,6 +438,12 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(self.headings(page), [('h2', 'Inner')])      # (it takes the place of the one left out)
         self.assertIn('Text.', page.text)
 
+    def test_opening_text_alone(self):
+        page = self.include('Text.\n\n### Inner\n\nMore.', options='subsections=no')
+        self.assertEqual(self.headings(page), [('h2', 'Section')])
+        self.assertIn('Text.', page.text)
+        self.assertNotIn('More.', page.text)
+
     # ---- the glossary ----
 
     def test_glossary_term_carries_its_definition(self):
