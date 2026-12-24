@@ -137,3 +137,25 @@ td code { overflow-wrap: normal; }
   h1 { font-size: 1.85rem; }
   h2 { font-size: 1.4rem; margin-top: 2.6rem; }
 }
+
+/* ---- the interactive elements ---- */
+.interactive { margin: 1.8rem 0 2rem; padding: 1.1rem; background: var(--raised); border: 1px solid var(--line); border-radius: .5rem; font-family: var(--plain); font-size: .95rem; line-height: 1.45; }
+.interactive svg, .interactive canvas { display: block; width: 100%; height: auto; }
+.interactive svg text { font-family: var(--plain); fill: var(--quiet); }
+.interactive figcaption { color: var(--quiet); min-height: 2.9em; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .4rem 2rem; margin: 1rem 0 .7rem; }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; align-items: baseline; }
+.slider output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; height: 2.75rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+/* a term from the glossary, and its meaning, which opens under the word */
+glossary-term > a { color: inherit; text-decoration: underline dotted var(--accent) 2px; }
+glossary-term > a:hover, glossary-term > a[aria-expanded=true] { color: var(--accent); }
+.meaning {
+  position: absolute; margin: 0; inset: auto; width: min(21rem, calc(100vw - 2rem));
+  padding: .8rem 1rem; background: var(--raised); color: var(--ink);
+  border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: .35rem;
+  box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .16);
+  font: 400 .95rem/1.45 var(--plain); text-align: left; white-space: normal;
+}
+.meaning p { margin: .3rem 0 0; }
