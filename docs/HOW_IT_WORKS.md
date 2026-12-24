@@ -117,14 +117,14 @@ Once a climate has settled, `thermodynamics.energy_budget(atmosphere)` gives the
 
 The scheme is called [TRiSK](GLOSSARY.md#trisk) (Thuburn et al. 2009; Ringler et al. 2010), and the MPAS model uses it on the same kind of grid. Only the wind *across* each boundary, `u`, is stepped forward, since that is what carries air between pixels:
 
-`du/dt = (ζ + f) u⊥ − d(K + Φ)/dn − R T d(ln ps)/dn − σ̇ du/dσ − friction`
+`du/dt = (ζ + f) u⊥ − d(K + Φ)/dn − R T d(ln ps)/dn − sigma_dot du/dσ − friction`
 
 | Term | Meaning |
 |---|---|
 | `(ζ + f) u⊥` | the turning of the wind: `f` by the planet's rotation (the [Coriolis effect](GLOSSARY.md#coriolis-effect)), `ζ` by the wind's own spin; `u⊥` is the wind along the boundary |
 | `d(K + Φ)/dn` | the change from one pixel to the other of kinetic energy `K` and [geopotential](GLOSSARY.md#geopotential) `Φ` (gravity × height) |
 | `R T d(ln ps)/dn` | the push from differences in surface pressure `ps` |
-| `σ̇ du/dσ` | wind carried up or down from other layers |
+| `sigma_dot du/dσ` | wind carried up or down from other layers |
 
 Every horizontal term is a difference between two neighbouring pixels or corners. The spin `ζ` is measured exactly at each corner of the grid, as the circulation around it.
 
