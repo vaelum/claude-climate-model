@@ -2,8 +2,6 @@
 
 CLAuDE simulates the atmosphere of a rocky, perfectly round planet. This page starts with the idea in plain words, then explains each process and the equations behind it. You don't need the later sections to run the model.
 
-The defaults given here are those in [`settings.toml`](../model/settings.toml) and the code in December 2026. Many are the result of long tests: the [research record](research/README.md) says how each was chosen. Names in `CAPITALS` are constants in the code, and "check 12" is a numbered test in [`check_model.py`](../model/check_model.py).
-
 ## Overview
 
 The model divides the planet's surface into cells called [pixels](GLOSSARY.md#pixel), 1,200 by default. Above each pixel stands a column of air, cut into 20 [layers](GLOSSARY.md#layer). For each piece of air the model stores its temperature and humidity; for each edge between two pixels, a [boundary](GLOSSARY.md#boundary), it stores the wind.
@@ -19,6 +17,10 @@ Time moves forward in small jumps, or [timesteps](GLOSSARY.md#timestep), of at m
 Nobody tells the model where the jet streams, trade winds or deserts should be. They form, or fail to, from these steps. After months of simulated time the planet settles into its climate, and that climate is the result.
 
 Two rules hold throughout. **What should be conserved is conserved:** the mass of the air, its water and its energy don't leak away through rounding or shortcuts, and automatic checks confirm it. And **each process can be switched off** in the settings, so you can see what it does.
+
+### Names and numbers
+
+The defaults given here are those in [`settings.toml`](../model/settings.toml) and the code in December 2026. Many are the result of long tests: the [research record](research/README.md) says how each was chosen. Names in `CAPITALS` are constants in the code, and "check 12" is a numbered test in [`check_model.py`](../model/check_model.py).
 
 ## The grid
 
