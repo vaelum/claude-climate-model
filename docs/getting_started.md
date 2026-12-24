@@ -46,11 +46,11 @@ In a new terminal, go to `model` and run the `activate` line again. Then start t
 | Command | What it does | Time |
 |---|---|---|
 | `python main.py --gui` | Shows the settings in a window, then runs there | |
-| `python main.py` | The default run: 120 days of a flat planet that is all land | about 15 minutes |
-| `python main.py examples/weather_1200.toml` | Weather systems at mid-latitudes | about 30 minutes |
+| `python main.py` | The default run: 120 days of a flat planet that is all land | 3 to 15 minutes |
+| `python main.py examples/weather_1200.toml` | The same run, saved in a folder of its own; a short settings file to copy and change | 3 to 15 minutes |
 | `python main.py examples/earth.toml` | Earth with its mountains and seas, for 3 years | about 3.5 hours |
 
-The times are for a typical desktop computer. [PERFORMANCE.md](PERFORMANCE.md) says how they change with the settings.
+The times depend on your computer: the longer ones were measured on an older desktop. [PERFORMANCE.md](PERFORMANCE.md) says how they change with the settings.
 
 ## What you will see
 
