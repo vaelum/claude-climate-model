@@ -1,0 +1,38 @@
+# The website. To see it:  mkdocs serve -f website/mkdocs.yml   (README.md says more)
+site_name: CLAuDE
+site_description: A simple climate model of a planet's atmosphere, and how it works
+repo_url: https://github.com/Planet-Factory/claude
+docs_dir: pages
+site_dir: site
+theme:
+  name: null
+  custom_dir: theme
+  static_templates:
+    - 404.html
+  include_search_page: true
+  search_index_only: false
+hooks:
+  - docs_sections.py
+plugins:
+  - search
+watch:
+  - ../docs
+  - ../README.md
+  - theme
+validation:
+  nav:
+    omitted_files: ignore
+nav:
+  - README.md
+  - Getting started: GETTING_STARTED.md
+  - How it works:
+      - Overview: HOW_IT_WORKS.md
+      - The grid: GRID.md
+      - Sunlight and heat: SUNLIGHT.md
+      - Wind: WIND.md
+      - Air on the move: AIR.md
+      - Rain and clouds: WATER.md
+      - Ice, sea and mountains: SURFACE.md
+      - References: REFERENCES.md
+  - Glossary: GLOSSARY.md
+  - Research record: RESEARCH.md

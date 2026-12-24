@@ -1,0 +1,6 @@
+{% extends "main.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<h1>There is no page here</h1>
+<p>The address may be mistyped, or the page may have moved. Try the <a href="{{ nav.homepage.url|url }}">start page</a> or the search above.</p>
+{% endblock %}
