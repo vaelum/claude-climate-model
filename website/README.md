@@ -20,7 +20,15 @@ The first time, it makes a virtual environment in `website/venv/` and installs t
 python website/website.py build
 ```
 
-This writes the finished website to `website/site/`. Copy everything in that folder to any web server; it needs no Python there, and works in a subfolder too. Opening the files directly from the disk doesn't work: browsers then block the search and the interactive parts.
+This writes the finished website to `website/site/`. Copy everything in that folder to any web server; it needs no Python there, and works in a subfolder too. Opening these files directly from the disk doesn't work: browsers then block the search and the interactive parts. For that, make a single file.
+
+## Make a single file
+
+```
+python website/website.py bundle
+```
+
+This writes the whole website, with its drawings, images and search, into `website/CLAuDE_website.html`. It opens in any recent browser with a double-click, without a web server or the internet, so it is easy to pass on.
 
 ## Add a page
 
@@ -96,7 +104,9 @@ Words that link to the glossary become `<glossary-term>` elements by themselves,
 | `pages/` | The pages |
 | `website.py` | Shows or builds the website, and sets up what that needs |
 | `mkdocs.yml` | The menu and settings, for [MkDocs](https://www.mkdocs.org) |
+| `bundle.py`, `bundle.js` | Join the website into a single file, and show its pages there |
 | `docs_sections.py` | Puts the sections into the pages |
 | `test_docs_sections.py` | Its tests: `website/venv/bin/python website/test_docs_sections.py`, after `website.py` has run once |
+| `test_bundle.py` | The tests of `bundle.py`: `python website/test_bundle.py` |
 | `theme/` | The page template, the style and the elements |
 | `theme/fonts/` | STIX Two Math, the font of the formulas, and its licence ([SIL Open Font License](theme/fonts/OFL.txt)) |

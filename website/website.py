@@ -1,7 +1,8 @@
 '''Shows the website, or builds its files. Sets up what that needs by itself.
 
     python website/website.py            show the website in your browser, and update it as you edit
-    python website/website.py build      write the finished website to website/site/
+    python website/website.py build      write the finished website to website/site/, for a web server
+    python website/website.py bundle     write it as one file, website/CLAuDE_website.html, to open by itself
 
 The first time, it makes a virtual environment in website/venv/ and installs the
 packages in requirements.txt there; nothing else on the computer changes. It
@@ -13,8 +14,11 @@ import argparse
 import socket
 import subprocess
 import sys
+import tempfile
 import venv
 from pathlib import Path
+
+from bundle import bundle
 
 HERE = Path(__file__).resolve().parent
 VENV = HERE/'venv'
@@ -23,6 +27,7 @@ REQUIREMENTS = HERE/'requirements.txt'
 INSTALLED = VENV/'installed.txt'        # a copy of the requirements.txt that was installed
 CONFIG = HERE/'mkdocs.yml'
 SITE = HERE/'site'
+BUNDLE = HERE/'CLAuDE_website.html'
 MINIMUM_PYTHON = (3, 11)
 FIRST_PORT = 8000
 
@@ -72,26 +77,39 @@ def show(port, open_browser):
     return mkdocs('serve', '--dev-addr', address, *(['--open'] if open_browser else []))
 
 
-def build():
-    failed = mkdocs('build', '--strict', '--quiet', '--site-dir', SITE)
-    if failed:
+def write_files(folder):
+    if mkdocs('build', '--strict', '--quiet', '--site-dir', folder) != 0:
         sys.exit('The website was not built; the message above says why.')
+
+
+def build():
+    write_files(SITE)
     print(f'The website is in {SITE}\nCopy everything in that folder to a web server. To look at it here first:\n'
           f'    {Path(sys.executable).name} -m http.server --bind 127.0.0.1 --directory "{SITE}"')
+
+
+def build_bundle():
+    with tempfile.TemporaryDirectory() as folder:
+        write_files(folder)
+        bundle(folder, BUNDLE)
+    print(f'The website is in one file: {BUNDLE} ({BUNDLE.stat().st_size/1e6:.1f} MB)\nOpen it with any browser.')
 
 
 def main():
     if sys.version_info < MINIMUM_PYTHON:
         sys.exit(f'This needs Python {MINIMUM_PYTHON[0]}.{MINIMUM_PYTHON[1]} or later.')
     parser = argparse.ArgumentParser(description='Shows the website, or builds its files.')
-    parser.add_argument('command', nargs='?', choices=['show', 'build'], default='show',
-                        help='show it in the browser (the default), or write its files to website/site/')
+    parser.add_argument('command', nargs='?', choices=['show', 'build', 'bundle'], default='show',
+                        help='show it in the browser (the default), write its files to website/site/ (build), '
+                             'or write it as one file (bundle)')
     parser.add_argument('--port', type=int, help=f'the port to show it on (the first free one from {FIRST_PORT} if not given)')
     parser.add_argument('--no-browser', action='store_true', help="don't open the browser")
     options = parser.parse_args()
     set_up()
     if options.command == 'build':
         build()
+    elif options.command == 'bundle':
+        build_bundle()
     else:
         sys.exit(show(options.port, not options.no_browser))
 
