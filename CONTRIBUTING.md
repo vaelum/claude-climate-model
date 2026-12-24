@@ -179,7 +179,7 @@ Put new text where its reader will look for it:
 - **Say each thing once,** and link to it from elsewhere.
 - **Write for readers new to climate physics or to Python.** Explain a term, or link it to the glossary.
 - **Put images in a `figures/` folder next to the document that shows them,** such as [`docs/research/figures/`](docs/research/figures), and start their names with the name of the document that shows them, such as `RADIATION_ASSESSMENT_after_biomes.png`.
-- **Write formulas in LaTeX:** in a code block marked `math`, or as `$x^2$` in a line of text. GitHub shows them as maths. Between the `$` signs, don't put a backslash before a punctuation mark, as in `\,`: GitHub drops it.
+- **Write formulas in LaTeX:** in a code block marked `math`, or as `$x^2$` in a line of text. GitHub and the website both show them as maths. Between the `$` signs, don't put a backslash before a punctuation mark, as in `\,`: GitHub drops it.
 - **Check your links** before you submit.
 
 If you add, move or rename a file, run `python .github/check_docs.py` from the top of the repository. It finds links and file paths in the documents that lead nowhere, and GitHub runs it on every push and pull request.
