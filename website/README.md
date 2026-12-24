@@ -30,6 +30,10 @@ python website/website.py bundle
 
 This writes the whole website, with its drawings, images and search, into `website/CLAuDE_website.html`. It opens in any recent browser with a double-click, without a web server or the internet, so it is easy to pass on.
 
+## Publish it
+
+On GitHub, the workflow [`website.yml`](../.github/workflows/website.yml) makes this single file on every push to `main` and publishes it on GitHub Pages. If a page can't be built or a test fails, the published website stays as it was. The comment at the top of the workflow says what to set up in another copy of the repository.
+
 ## Add a page
 
 1. Write a Markdown file in `pages/`, with a title and a sentence or two of introduction.
