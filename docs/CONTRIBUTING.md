@@ -178,6 +178,7 @@ Put new text where its reader will look for it:
 - **Leave the findings in `research/` as they are.** They record what was known at the time, and the code cites them by file name and section number. Add new findings as new sections, and don't rename or renumber old ones.
 - **Say each thing once,** and link to it from elsewhere.
 - **Write for readers new to climate physics or to Python.** Explain a term, or link it to the glossary.
+- **Put images in [`data/`](data),** and start their names with the name of the document that shows them, such as `RADIATION_ASSESSMENT_after_biomes.png`.
 - **Check your links** before you submit.
 
 ## Style guides
