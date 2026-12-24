@@ -103,5 +103,5 @@ The sections are in the order the work was done. Here they are by topic; some ap
 ## Files these documents mention that are not here
 
 - **`WORK_REPORT.md`** and the **`Diagnostic-tools/`** folder, including `earth_score.py`, which gave the biome scores, are not in this repository.
-- **"The README's Water section"** and other mentions of `model/README.md` mean its text before December 2026. That text is now in [How it works](../how_it_works.md) and the [code guide](../code_guide.md).
+- **"The README's Water section"** and other mentions of `model/README.md` mean its text before December 2026. That text is now in [How it works](../HOW_IT_WORKS.md) and the [code guide](../CODE_GUIDE.md).
 - **Scripts in a "scratchpad"**, and folders such as `night2/`, `polar/` and `terrain/`, were working files and were not kept here.

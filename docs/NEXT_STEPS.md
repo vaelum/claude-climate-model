@@ -10,16 +10,16 @@ The work so far, and what was tried and dropped, is in `HISTORY.md`; the details
 
 ## The new default (9 December 2026)
 
-**Snow on land and convective momentum transport are now on by default, with `greenhouse_gases` 1.06** (`DYNAMICS_ASSESSMENT.md` sections 41-42, `CHANGES.md` section 29). Five years from the same settled state, [biome / graded](glossary.md#biome-score):
+**Snow on land and convective momentum transport are now on by default, with `greenhouse_gases` 1.06** (`DYNAMICS_ASSESSMENT.md` sections 41-42, `CHANGES.md` section 29). Five years from the same settled state, [biome / graded](GLOSSARY.md#biome-score):
 
-| [Pixels](glossary.md#pixel) | New default | Previous default | Gain |
+| [Pixels](GLOSSARY.md#pixel) | New default | Previous default | Gain |
 |---|---|---|---|
 | 1,200 | 51.9 / 58.7 | 46.1 / 55.7 | +5.8 / +3.0 |
 | 2,400 | 51.8 / 58.6 | 46.6 / 56.0 | +5.1 / +2.6 |
 | 4,800 | 52.4 / 58.8 | 47.8 / 56.5 | +4.7 / +2.3 |
 
 - **What it changed:** the ice caps (the Antarctic interior was scored as tundra) and the boreal forests' edges; less excess rain (the stations' rain ×1.1-1.25, against ×1.35-1.5); arid climates over 22-28% of the land (Earth 27).
-- **What it didn't:** the trades and [eddies](glossary.md#eddies), the monsoon's timing, the subtropical highs.
+- **What it didn't:** the trades and [eddies](GLOSSARY.md#eddies), the monsoon's timing, the subtropical highs.
 - **New weaknesses:**
   - **more of the rain loss is now too dry** (~6.5 points at 1,200 pixels, ~9 at 2,400; previously ~5), largely the monsoons, which the convective momentum transport dries;
   - **taiga scored as tundra** (~3.5% of the land): the snow lingers and the summers are too cold;
@@ -35,7 +35,7 @@ The table below is the previous default's, measured on 23 November; it has not b
 | | New default | Old default (fixed greenhouse) | Earth |
 |---|---|---|---|
 | Biome / graded score | 48.1% / 57.1% | 46.2% / 54.7% | |
-| Desert and steppe ([Köppen](glossary.md#köppen-classes) B), % of land | 20 | 14 | 27 |
+| Desert and steppe ([Köppen](GLOSSARY.md#köppen-classes) B), % of land | 20 | 14 | 27 |
 | Rain (mm/day) / latent heat (W/m²) | 3.55 / 102 | 4.03 / 117 | ~2.7 / 80-88 |
 | Sensible heat (W/m²) | 10.5 | 18.6 | 17-24 |
 | The air's net radiative cooling (W/m²) | 113 | 136 | 98-112 |
@@ -82,7 +82,7 @@ The table below is the previous default's, measured on 23 November; it has not b
 | Loss | Points |
 |---|---|
 | Too wet: the run isn't desert or steppe where Earth is | 11.9 |
-| Wrong temperature group (mostly D against C, at the [boundaries](glossary.md#boundary)) | 10.9 |
+| Wrong temperature group (mostly D against C, at the [boundaries](GLOSSARY.md#boundary)) | 10.9 |
 | When it rains (the second letter) | 8.7 |
 | Too dry: the run is desert or steppe where Earth isn't | 5.5 |
 | Desert against steppe | 2.3 |
@@ -101,11 +101,11 @@ The table below is the previous default's, measured on 23 November; it has not b
 
 **Already ruled out** (`HISTORY.md` 26 Oct - 5 Nov):
 - the land's water budget: runoff, the evaporation coefficient, the surface resistance (adopted, but it doesn't make deserts), and the dry-soil resistance;
-- bright deserts (`DRY_LAND_ALBEDO`, an option) on the fixed greenhouse: even Earth's desert [albedo](glossary.md#albedo), prescribed, made none of Australia desert, and weakened the Sahara's descent and the Indian monsoon (`DYNAMICS_ASSESSMENT.md` section 22). With a greenhouse that follows the water and a window it works dynamically but makes the deserts too cold (section 32, below);
+- bright deserts (`DRY_LAND_ALBEDO`, an option) on the fixed greenhouse: even Earth's desert [albedo](GLOSSARY.md#albedo), prescribed, made none of Australia desert, and weakened the Sahara's descent and the Indian monsoon (`DYNAMICS_ASSESSMENT.md` section 22). With a greenhouse that follows the water and a window it works dynamically but makes the deserts too cold (section 32, below);
 - stricter convection triggers (column moisture, entrainment, sub-cloud drying);
-- the convection's parameters (reference humidity, relaxation time, the surface parcel's excess): they set the temperature and the water cycle, but hardly move the [Hadley cells](glossary.md#hadley-circulation), the monsoon or the deserts' descent (`DYNAMICS_ASSESSMENT.md` section 24);
+- the convection's parameters (reference humidity, relaxation time, the surface parcel's excess): they set the temperature and the water cycle, but hardly move the [Hadley cells](GLOSSARY.md#hadley-circulation), the monsoon or the deserts' descent (`DYNAMICS_ASSESSMENT.md` section 24);
 - radiative cooling aloft (a vapour band, two attempts);
-- the moisture transport's numerics (the vertical [advection](glossary.md#advection) too: `DYNAMICS_ASSESSMENT.md` section 31);
+- the moisture transport's numerics (the vertical [advection](GLOSSARY.md#advection) too: `DYNAMICS_ASSESSMENT.md` section 31);
 - resolution;
 - the ocean's heat (Q-flux);
 - the stability (3 Dec, `DYNAMICS_ASSESSMENT.md` section 40): six patches that cut it by 5-12 K leave the deserts' rain unchanged;
@@ -121,7 +121,7 @@ The table below is the previous default's, measured on 23 November; it has not b
   - **Not the problem (checked 5 Nov):** Tibet's height on the grid (only ~470 m low) and its heating of the air above it (~5 K warmer than its latitude in summer, as on Earth).
   - **Why it matters:** Earth's monsoon heating drives descent over the Sahara and the eastern Mediterranean (Rodwell and Hoskins 1996). The bright-desert runs (`DYNAMICS_ASSESSMENT.md` section 22) support this in the model: cooling the land weakened the Indian monsoon, and the Sahara's summer descent weakened with it, to under a third when the monsoon failed.
   - **Next step (S):** find why the gradient is weak. Compare the north and south sides' upper-tropospheric temperatures with reanalysis, and check how deep the convective heating over India and the Bay of Bengal reaches. The convection's parameters hardly change the gradient (section 24).
-  - **Tested (10 Nov, `DYNAMICS_ASSESSMENT.md` section 28):** heating the monsoon regions by 2-3 K/day in summer (a patch) gives right-signed descent over the Sahara, Arabia, the eastern Mediterranean and the eastern Atlantic, but only ~+0.5 to +1.5 ×10⁻² [σ](glossary.md#sigma-σ)/day, and no more with stronger, deeper or higher heating; a stronger monsoon also draws the zonal-mean ascent north. So fixing the monsoon would help the Sahara only modestly, and not Australia, southern Africa or western North America. Tibet is ~5 K warm at 300 hPa in summer, as on Earth, but ~0 at 200 hPa.
+  - **Tested (10 Nov, `DYNAMICS_ASSESSMENT.md` section 28):** heating the monsoon regions by 2-3 K/day in summer (a patch) gives right-signed descent over the Sahara, Arabia, the eastern Mediterranean and the eastern Atlantic, but only ~+0.5 to +1.5 ×10⁻² [σ](GLOSSARY.md#sigma-σ)/day, and no more with stronger, deeper or higher heating; a stronger monsoon also draws the zonal-mean ascent north. So fixing the monsoon would help the Sahara only modestly, and not Australia, southern Africa or western North America. Tibet is ~5 K warm at 300 hPa in summer, as on Earth, but ~0 at 200 hPa.
 - **Why the air rises over subtropical land (S to diagnose, then M).** This is the route for Australia and southern Africa.
   - **Diagnosed (17-18 Nov, `DYNAMICS_ASSESSMENT.md` section 32): the deserts are energy sources** (+25 to +31 W/m² a year; Earth's Sahara ~−40). Their outgoing longwave is the same as wet land's (~255 W/m²), because the default `"fixed"` greenhouse ignores the air's water, and their ground is dark (albedo 0.13), which the control's excess desert cloud hides.
   - **With Earth's desert albedo prescribed and two longwave bands whose opaque band follows the water** (a diagnostic), every desert becomes a sink at about Earth's values, the air sinks over all of them, Australia included, and Australia becomes 43% desert (0% now). The dynamics are right.
@@ -130,7 +130,7 @@ The table below is the previous default's, measured on 23 November; it has not b
   - **The problem:** the Hadley cells are about Earth's strength and width (`DYNAMICS_ASSESSMENT.md` section 24), and over the sea at 29-35S the air sinks. Over the land at those latitudes it rises.
   - **Diagnosed (6 Nov):** the whole column rises, through deep convection that fires mostly at night, over the Amazon, Congo and Australia alike (Earth's land rains in the afternoon). The air is most buoyant at midday, but the scheme rains only where the column holds more than 70% of saturation on the lifted air's moist adiabat, which the day's heating warms.
   - **Tried (6 Nov):** `CONVECTION_LAND_REFERENCE` (off), the reference humidity on the air's own temperature over land. More rain at midday, but the night's is unchanged and the land still rises (`DYNAMICS_ASSESSMENT.md` section 24).
-  - **The main cause:** by day the scheme moistens the dry [boundary layer](glossary.md#boundary-layer) (40-50% RH) towards 70%, which makes the convection shallow. The same moistening keeps the deserts dry: switching it off made them vanish (section 15).
+  - **The main cause:** by day the scheme moistens the dry [boundary layer](GLOSSARY.md#boundary-layer) (40-50% RH) towards 70%, which makes the convection shallow. The same moistening keeps the deserts dry: switching it off made them vanish (section 15).
   - **Tried (6-7 Nov):** no moistening below cloud base (afternoon rain, but the deserts vanish) and convective downdraughts (`CONVECTION_DOWNDRAUGHT`, off: neutral, and they wet Arabia and Australia) (`DYNAMICS_ASSESSMENT.md` section 25). Every change that brings the land's rain into the afternoon also wets the dry subtropics.
   - **What this means:** the model's deserts are dry because their convection is made shallow, not because air sinks over them as on Earth. The timing can't be fixed cheaply until something else keeps them dry: the descent (monsoon heating above, cooler eastern seas below).
   - **Also seen:** the Amazon gets too little rain: 3.6 mm/day on the new default and 3.5 on the old (Earth ~6; the 4 Nov runs had 1.7, with an empty soil and the ground at 51 C at midday). Worth a diagnosis of its own (S): the moisture flowing in from the Atlantic, and the Andes.
@@ -159,7 +159,7 @@ The table below is the previous default's, measured on 23 November; it has not b
 
 **How the sea evaporates (checked 23 Nov).**
 - **The formula:** a bulk formula, E = ρ C_E |V| (q_sat(T_ground) − q₁) (`moisture.surface_fluxes`).
-  - q₁ and the wind are the lowest [layer](glossary.md#layer)'s (σ 0.975, ~200 m), with a 1 m/s gust, solved implicitly.
+  - q₁ and the wind are the lowest [layer](GLOSSARY.md#layer)'s (σ 0.975, ~200 m), with a 1 m/s gust, solved implicitly.
   - C_E = `EVAPORATION_COEFF` = 1E-3, the same as the heat's (`SURFACE_HEAT_TRANSFER_COEFF`).
   - Over land the surface resistance (`LAND_SURFACE_RESISTANCE` 100 s/m) and the soil's bucket are in series.
 - **The coefficient is ~25% high for its height:** at a 200 m reference height the neutral coefficient over the sea is ~0.8E-3 (~1.2-1.3E-3 at 10 m). The unstable tropical surface layer partly makes up for it.
@@ -175,12 +175,12 @@ The table below is the previous default's, measured on 23 November; it has not b
   - **So the evaporation scheme is not the source of the strong water cycle:** the water cycle follows the longwave. The flatter greenhouse (section 5) cuts the rain by up to 16% at the same coefficient. A coefficient that depends on the reference height and stability (Monin-Obukhov), with sensible heat and evaporation sharing it, would be the physical version (**S-M**).
 
 - **The four-band longwave scheme** (`LONGWAVE_BANDS = 3`, an option) gets Earth's water cycle, but is ~5 biome points worse and 3-5 times too sensitive (`DYNAMICS_ASSESSMENT.md` section 13). Making it usable means taming three feedbacks:
-  - the humidity-based clouds' feedback (a cloud scheme tied to the inversion or the vertical motion rather than [relative humidity](glossary.md#relative-humidity));
+  - the humidity-based clouds' feedback (a cloud scheme tied to the inversion or the vertical motion rather than [relative humidity](GLOSSARY.md#relative-humidity));
   - sea ice;
   - the polar lapse rate.
 
   This is **L**, and it would also fix section 3's stability.
-- **The clouds' longwave effect** in the [grey scheme](glossary.md#grey-radiation) (it is tuned into the greenhouse settings now).
+- **The clouds' longwave effect** in the [grey scheme](GLOSSARY.md#grey-radiation) (it is tuned into the greenhouse settings now).
 - **The greenhouse that follows each column's own water (tested 17-18 Nov, `DYNAMICS_ASSESSMENT.md` section 32): the default since 18 Nov.** `greenhouse = "computed"` with `VAPOUR_GREENHOUSE_ZONAL` 0, `COLUMN_VAPOUR_OPTICAL_DEPTH` 2.5 and `greenhouse_gases` 1.2-1.3 brings global rain from 4.0 to ~3.3-3.55 mm/day and gains ~+2 biome and graded points over two years and three runs, with no runaway. The fixed profile was a compensating error: uncalibrated (1.5 K warm), the computed greenhouse scores no better, and the zonal-water version only matches the control.
 
 ## 3. Storms too weak, subpolar lows missing
@@ -196,7 +196,7 @@ Measured again on the new default (23 Nov, the table above):
 **Not the temperature gradient** (tested 23-24 Nov, `DYNAMICS_ASSESSMENT.md` section 34.4): a flatter greenhouse cuts the equator-pole contrast by 5-13 K and the stability by 1-4 K, and the subpolar low (1,014-1,018 hPa) and the westerlies (1.5-2.1 m/s) don't change, while the jets and eddies weaken. This is now the likeliest common cause of the cold continental winters (no maritime air) and of the temperature-group loss.
 
 **Tested 24-25 Nov** (`DYNAMICS_ASSESSMENT.md` section 35):
-- **Not the damping.** The kinetic energy dissipated (~2.4 W/m²) is Earth's, though 40% of it is in the [sponge](glossary.md#sponge-layer) and [hyperviscosity](glossary.md#hyperviscosity). Weakening the hyperviscosity (9 days), the sea drag (0.8E-3) or the boundary layer's momentum mixing (×0.5), or lowering the sponge (σ 0.1), each for two years, stays within a point of the control: each damping term weakened is taken up by another. A 1-day hyperviscosity is neutral too. The dry core's [Held-Suarez benchmark](glossary.md#held-suarez-test) *does* depend on it: the 3-day default (from 21 Oct) moves its surface westerlies to 30-50°, and 1 day restores the documented result.
+- **Not the damping.** The kinetic energy dissipated (~2.4 W/m²) is Earth's, though 40% of it is in the [sponge](GLOSSARY.md#sponge-layer) and [hyperviscosity](GLOSSARY.md#hyperviscosity). Weakening the hyperviscosity (9 days), the sea drag (0.8E-3) or the boundary layer's momentum mixing (×0.5), or lowering the sponge (σ 0.1), each for two years, stays within a point of the control: each damping term weakened is taken up by another. A 1-day hyperviscosity is neutral too. The dry core's [Held-Suarez benchmark](GLOSSARY.md#held-suarez-test) *does* depend on it: the 3-day default (from 21 Oct) moves its surface westerlies to 30-50°, and 1 day restores the documented result.
 - **The stability is the lever.** Convection plays no part at 40-55°: the upper troposphere is ~10 K too warm in winter, a radiation error (section 2). Cooling it at 30-70° (a diagnostic patch, −0.3 and −0.6 K/day) lowers the stability by 4-7 K, doubles the northern eddy flux, strengthens the jets and southern westerlies and deepens the lows; −0.3 K/day gains +1.5 / +1.7 points over two years.
 - **The missing northern low is mostly a summer high.** In June-August the pressure rises all the way to the pole (the sea at 55-70N 1,024-1,026 hPa, Earth ~1,011), with the seas 8-11 hPa above the land. It is the same in every run and on the old default; nothing tested moves it. In winter the lows are 4-13 hPa too shallow.
 - **The northern seas are frozen** (section 5): a prescribed 60 W/m² into the North Atlantic and North Pacific (taken from the tropical sea) halves the ice and deepens the winter lows by 9 hPa (+1.8 graded), but leaves the storms and the summer high unchanged.
@@ -212,7 +212,7 @@ Measured again on the new default (23 Nov, the table above):
 
 **Likely causes:**
 - **The mid-latitude troposphere is too stable** (~46 against ~33 K on the new default; ~40 on the old) because the grey scheme has no upper-tropospheric cooling: see section 2. Confirmed on 24-25 Nov as the main lever for the storms (`DYNAMICS_ASSESSMENT.md` section 35.5).
-- **The numerics' [angular momentum](glossary.md#angular-momentum)** (+6.5 to +9.8 Hadley units in the Earth runs; `DYNAMICS_ASSESSMENT.md` section 3) changes sign with the flow: in the dry core they remove westerly momentum (−5.4, section 35.1), so they are not a steady westerly source. An advection of the wind that conserves angular momentum, or a more accurate [TRiSK](glossary.md#trisk) reconstruction (Peixoto 2016), remains a candidate. **M-L**, and previously left out on purpose.
+- **The numerics' [angular momentum](GLOSSARY.md#angular-momentum)** (+6.5 to +9.8 Hadley units in the Earth runs; `DYNAMICS_ASSESSMENT.md` section 3) changes sign with the flow: in the dry core they remove westerly momentum (−5.4, section 35.1), so they are not a steady westerly source. An advection of the wind that conserves angular momentum, or a more accurate [TRiSK](GLOSSARY.md#trisk) reconstruction (Peixoto 2016), remains a candidate. **M-L**, and previously left out on purpose.
 - **The summer polar high is in the moist atmosphere itself** (tested 25-26 Nov, `DYNAMICS_ASSESSMENT.md` section 36). It survives with Earth's sea temperatures north of 40N (pole 1,026 against 1,031 hPa), with no land (aquaplanets: pole 1,020-1,022) and on the Aqua-Planet Experiment's benchmark (QOBS), which the model fails: surface westerlies at 10-30°, easterlies from 30° to the pole, the eddy momentum flux equatorward at 25-60° and the pressure rising to 1,025 hPa at the pole. Not the type of greenhouse, the boundary layer, the hyperviscosity, the stability or the upper-tropospheric gradient (relaxed to Earth's: still equatorward). The dry core passes Held-Suarez. The frozen seas add ~5 hPa and remote terrain ~7 (half Tibet, Greenland none). The old terrain upwinding's relief of the high is its spurious stationary flux (section 16). **Next** (**M**): start from the Held-Suarez forcing and add the model's physics one piece at a time (surface fluxes, condensation, convection, radiation) until the eddy flux turns equatorward; the same cause probably weakens the storms.
 - **Ocean heat into the northern seas** (section 4): fixes much of the northern winter, not the storms. The overturning option (`ocean_overturning`, off; `DYNAMICS_ASSESSMENT.md` section 38) now supplies it.
 - **Antarctica on the grid is a fifth of its real height**, which weakens the southern trough. Less smoothing, or extra pixels over the ice sheet's edge (**S** to test).
@@ -225,7 +225,7 @@ Measured again on the new default (23 Nov, the table above):
 
 **Candidates:**
 - tune the ocean transport against the observed sea surface temperatures rather than the score (**M**);
-- heat into the northern seas, as the Gulf Stream, North Atlantic Drift and Kuroshio bring: as a prescribed 60 W/m² (a patch, 25 Nov, `DYNAMICS_ASSESSMENT.md` section 35.6) it halves the northern sea ice and gains 1.8 graded points. **Now an option** (`ocean_overturning`, off; section 38): `latitudes` 20 Sv carries Earth-shaped heat (~2.3 PW out of the tropics) and scores about as the model without it, but it settles only with `greenhouse_gases` ~0.89, and from scratch the planet finds a colder climate. Adopting it needs a [spin-up](glossary.md#spin-up) that starts warm (**S-M** to test);
+- heat into the northern seas, as the Gulf Stream, North Atlantic Drift and Kuroshio bring: as a prescribed 60 W/m² (a patch, 25 Nov, `DYNAMICS_ASSESSMENT.md` section 35.6) it halves the northern sea ice and gains 1.8 graded points. **Now an option** (`ocean_overturning`, off; section 38): `latitudes` 20 Sv carries Earth-shaped heat (~2.3 PW out of the tropics) and scores about as the model without it, but it settles only with `greenhouse_gases` ~0.89, and from scratch the planet finds a colder climate. Adopting it needs a [spin-up](GLOSSARY.md#spin-up) that starts warm (**S-M** to test);
 - a cold upwelling source tied to the coastal wind stress (**S-M**).
 
 **Tested 8-9 Nov** (`DYNAMICS_ASSESSMENT.md` section 26). The five eastern basins were cooled by 80 W/m², about what upwelling removes: an Earth-specific patch, as a diagnostic. The seas reach about Earth's temperatures, the air over them sinks twice as fast and rains a third less, and Australia's rain falls by a fifth. One year scores 56.0 / 47.3 against the control's 54.6 / 44.1. Stratocumulus still doesn't form: the inversion is still missing (section 1).
@@ -288,7 +288,7 @@ Measured again on the new default (23 Nov, the table above):
 - the four-band scheme (section 2);
 - **the climate sensitivity (M-L):** the clouds, the 40-65° sea ice (the Southern Ocean's) and the high-latitude boundary layer together, or a greenhouse that holds up in cold, dry columns. Tried one at a time (section 33): a gentler cloud ramp (`CLOUD_RH` 0.6) halves the cloud feedback, and high clouds holding in longwave (`CLOUD_LONGWAVE_HIGHEST_SIGMA`, off) make the tropical one negative, but each loses 2-3 biome points and leaves the planet about as sensitive. Test with ±2% sunlight pairs over five years or more;
 - **the grey scheme's cooling profile:** in the deep tropics it cools σ 0.55-0.7 at ~4.5 K/day (Earth ~2) and almost nothing above σ 0.3, and the air's net radiative cooling is ~145 W/m² (Earth ~110-120); this keeps the tropical boundary layer dry (section 27). The vapour band fixes the profile offline, but did little in a 60-day test;
-- a stratospheric [optical depth](glossary.md#optical-depth) (an option exists);
+- a stratospheric [optical depth](GLOSSARY.md#optical-depth) (an option exists);
 - retuning the clouds so that more layers can be used (**M**).
 
 ## 7. Features still missing
@@ -300,7 +300,7 @@ Measured again on the new default (23 Nov, the table above):
 
 ## 8. Known problems in the code
 
-- **Planets tilted 90 degrees become unstable** after ~5 years at 1,200 pixels (surface pressure negative near a pole, at the automatic [timestep](glossary.md#timestep); `DYNAMICS_ASSESSMENT.md` section 38.4). A shorter timestep is the first thing to try (**S**).
+- **Planets tilted 90 degrees become unstable** after ~5 years at 1,200 pixels (surface pressure negative near a pole, at the automatic [timestep](GLOSSARY.md#timestep); `DYNAMICS_ASSESSMENT.md` section 38.4). A shorter timestep is the first thing to try (**S**).
 - **A run carried on from a saved state keeps the state's timestep.** `[grid] timestep` is applied only at the switch from the spin-up grid. To change it, edit `dt` in the state file, or fix `model_run.py` (**S**).
 - **`UPWIND_PRESSURE_ORDER = 2` is unstable at 2,400 pixels and above** at the automatic timestep. If it is ever adopted, check 43 must pin order 1 for its "off" case.
 - **Winds over ice sheets are too strong.** Cold air flowing down Antarctica in winter averaged 16 m/s near the ground and reached 66 m/s (observed: at most 20-30), and the winter vortex near the model's top reached ~180 m/s. This was measured in October 2026, before the boundary layer, and has not been measured again. The drag doesn't depend on how stable the air is, as it does on Earth, where a strong inversion weakens it.

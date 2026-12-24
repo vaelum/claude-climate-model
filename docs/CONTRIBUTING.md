@@ -219,7 +219,7 @@ In addition to PEP8 styling, please note the following guidelines:
 
 ### Other Requirements for Submission
 
-- Strictly use `snake_case` for your `file_names`, except Markdown files, which use `UPPERCASE_UNDERSCORE.md`.
+- Strictly use `snake_case` for your `file_names`, except Markdown files, which use `UPPERCASE_UNDERSCORE`.
 - Please avoid creating new directories if at all possible. Try to fit your work into the existing directory structure. If you believe that a new directory is important for what you want to achieve, then please add additional detail to your Pull Request regarding this.
 - If you have modified/added code, make sure that the all code runs correctly, not just your feature/fix.
 - If you have modified/added documentation, ensure that your language is concise, and contains no grammatical or spelling errors.

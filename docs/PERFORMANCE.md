@@ -4,11 +4,11 @@ All timings were measured on one Windows 10 desktop, using Python 3.11 with 4 th
 
 ## The two settings that matter
 
-- **[Pixels](glossary.md#pixel)** (horizontal resolution): `points` in the `[grid]` section of a settings file (or `build_atmosphere(n_points)`). More pixels means smaller pixels, so finer detail.
-- **[Layers](glossary.md#layer)** (vertical resolution): `levels` in `[grid]`. The default is 20.
+- **[Pixels](GLOSSARY.md#pixel)** (horizontal resolution): `points` in the `[grid]` section of a settings file (or `build_atmosphere(n_points)`). More pixels means smaller pixels, so finer detail.
+- **[Layers](GLOSSARY.md#layer)** (vertical resolution): `levels` in `[grid]`. The default is 20.
 
 The cost of a simulated day grows faster than the number of pixels, for two reasons:
-- each [timestep](glossary.md#timestep) has more work to do;
+- each [timestep](GLOSSARY.md#timestep) has more work to do;
 - smaller pixels need shorter timesteps, so a simulated day takes more timesteps.
 
 The timestep limit is roughly 2.5 seconds per km of the smallest distance between pixel centres (tested: 150 pixels stable at 4,080 s and unstable at 4,590 s; 1,200 pixels unstable at 1,500 s). The model picks a safe timestep for each grid automatically (2 s per km, up to 17 minutes), and prints it when it builds the grid.
@@ -31,7 +31,7 @@ The timestep limit is roughly 2.5 seconds per km of the smallest distance betwee
 
 Measured with the final code of October 2026, with the old 'rbf' wind scheme (since removed; the second round's changes cost under 5% per step).
 
-**With the '[trisk](glossary.md#trisk)' wind scheme** (the only one since October 2026; 20 layers; before water was added, and before the use of several cores): 150 pixels 10 ms per step (0.9 s per simulated day), 600 pixels 52 ms (4.4 s), 1,200 pixels 117 ms (9.9 s), 2,400 pixels 306 ms (34 s), 4,800 pixels 732 ms (117 s). That is 35-50% faster than 'rbf' up to 1,200 pixels, about the same at 2,400, and ~8% slower at 4,800, where its [hyperviscosity](glossary.md#hyperviscosity)'s direct (LU) solve takes most of the time (conjugate gradients, used by 'rbf' on large grids, converge too slowly for it). The default run (since October 2026: 120 days, of which 90 on a 300-pixel [spin-up](glossary.md#spin-up) grid and 30 on 1,200 pixels) takes ~13 minutes without plotting. These figures match whole runs: with live plotting and saving, the then-default settings (150 pixels, 120 days) took 4.6 minutes, `examples/weather_1200.toml` 28 minutes, and `examples/spin_up_2400.toml` 41 minutes.
+**With the '[trisk](GLOSSARY.md#trisk)' wind scheme** (the only one since October 2026; 20 layers; before water was added, and before the use of several cores): 150 pixels 10 ms per step (0.9 s per simulated day), 600 pixels 52 ms (4.4 s), 1,200 pixels 117 ms (9.9 s), 2,400 pixels 306 ms (34 s), 4,800 pixels 732 ms (117 s). That is 35-50% faster than 'rbf' up to 1,200 pixels, about the same at 2,400, and ~8% slower at 4,800, where its [hyperviscosity](GLOSSARY.md#hyperviscosity)'s direct (LU) solve takes most of the time (conjugate gradients, used by 'rbf' on large grids, converge too slowly for it). The default run (since October 2026: 120 days, of which 90 on a 300-pixel [spin-up](GLOSSARY.md#spin-up) grid and 30 on 1,200 pixels) takes ~13 minutes without plotting. These figures match whole runs: with live plotting and saving, the then-default settings (150 pixels, 120 days) took 4.6 minutes, `examples/weather_1200.toml` 28 minutes, and `examples/spin_up_2400.toml` 41 minutes.
 
 **Rules of thumb:**
 - Doubling the pixels makes a simulated day about 3× slower.
@@ -44,7 +44,7 @@ The model starts from a uniform, motionless atmosphere and has to "spin up" befo
 | What | Approximate time to settle |
 |---|---|
 | Day/night heating cycle | Immediate (from day 1) |
-| Basic pattern: warm tropics, cold poles, trade winds, [Hadley circulation](glossary.md#hadley-circulation) | 20–40 days |
+| Basic pattern: warm tropics, cold poles, trade winds, [Hadley circulation](GLOSSARY.md#hadley-circulation) | 20–40 days |
 | Lower atmosphere (where weather happens) close to a steady climate | 60–100 days |
 | Mid-latitude weather systems first appear | About day 40 at 1,200–2,400 pixels; later, and weaker, at lower resolution (see below) |
 | Upper atmosphere (above ~12 km) at equilibrium | Many months: still cooling at day 80 |
@@ -64,7 +64,7 @@ So a run of 100–120 days is a good default for looking at the lower atmosphere
 - broad westerly winds aloft, about 15 m/s in the zonal mean (Earth's jets: 30–50 m/s);
 - the model's overall energy balance.
 
-**Only weakly:** mid-latitude weather systems. These are the rotating high and low pressure systems, about 1,000–3,000 km across, that carry heat towards the poles. At these resolutions they appear late and stay weak: around day 60–70 at 600 pixels, day 110 at 300, and day 200 at 150 (with the less diffusive [advection](glossary.md#advection); before it, they never formed below ~650 km pixels).
+**Only weakly:** mid-latitude weather systems. These are the rotating high and low pressure systems, about 1,000–3,000 km across, that carry heat towards the poles. At these resolutions they appear late and stay weak: around day 60–70 at 600 pixels, day 110 at 300, and day 200 at 150 (with the less diffusive [advection](GLOSSARY.md#advection); before it, they never formed below ~650 km pixels).
 
 **Good for:** quick experiments, testing code changes, teaching the basic structure of the atmosphere, changing planetary parameters to see the broad effect, and spinning up the climate before switching to a finer grid. A 100-day run at 150 pixels takes 2 minutes.
 
@@ -113,7 +113,7 @@ The physics for these isn't in the model, so no amount of resolution will produc
 | Ocean | The ground has the heat capacity of land everywhere: it warms and cools each day, but stores little heat from one season to the next |
 | Realistic seasons | The seasons (axial tilt 23.5° by default) are far stronger than Earth's: mid- and high-latitude surface air swings by about 70 K over the year, because the whole planet is land, which stores little heat. An ocean (NEXT_STEPS.md, 3.1) would moderate this |
 | Realistic stratosphere | It takes many months to settle, and is deliberately damped above ~12 km |
-| Realistic surface winds | Surface winds are easterly at almost every latitude (Earth has westerlies at 35–60°), because of a numerical source of [angular momentum](glossary.md#angular-momentum) and the damping above 12 km that balances it; see NEXT_STEPS.md, 1.4 |
+| Realistic surface winds | Surface winds are easterly at almost every latitude (Earth has westerlies at 35–60°), because of a numerical source of [angular momentum](GLOSSARY.md#angular-momentum) and the damping above 12 km that balances it; see NEXT_STEPS.md, 1.4 |
 
 ## Water (October 2026)
 
@@ -128,7 +128,7 @@ Water (`[physics] moisture`, on by default) adds the water vapour's transport, m
 
 The extra is ~6-35 ms per step, growing slowly with the grid: most of it (~5 ms at 300 pixels) is moist convection lifting a parcel of air layer by layer (`moisture.lifted_parcel`, 20 small steps, each solving for the moist adiabat), whose cost is mostly Python's own overhead, not the arithmetic; the transport of the water vapour costs about as much as the temperature's. So water roughly doubles the cost of small grids and adds a quarter to a third on the grids used for climates. A whole 3-year Earth run (`examples/earth.toml`-like: a year on 300 pixels, then 2 years on 1,200) took 75 minutes dry and 82 minutes with water (the latter sharing the computer with other runs). A planet with no seas has no water, and costs the same as a dry run.
 
-While adding water, the sums over each pixel's [boundaries](glossary.md#boundary) (and over bands of latitude) were changed from `np.add.at` to a sparse matrix made once per grid, which is several times faster: ~8 ms per step at 1,200 pixels, for dry runs too (the results are the same to rounding, ~1e-11 K after 10 days).
+While adding water, the sums over each pixel's [boundaries](GLOSSARY.md#boundary) (and over bands of latitude) were changed from `np.add.at` to a sparse matrix made once per grid, which is several times faster: ~8 ms per step at 1,200 pixels, for dry runs too (the results are the same to rounding, ~1e-11 K after 10 days).
 
 ## Using several cores
 

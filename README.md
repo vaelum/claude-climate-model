@@ -23,8 +23,8 @@ and atmospheric dynamics.
 
 Install [Python 3.11 or later](https://www.python.org/downloads/), then double-click `start_claude.bat` (Windows), `start_claude.command` (Mac) or `start_claude.sh` (Linux). It checks for what CLAuDE needs, offers to install anything missing, and opens CLAuDE's window.
 
-- **[Getting started](docs/getting_started.md):** running from a terminal, setting up your own planet, and checking that it works
-- **[How it works](docs/how_it_works.md):** the model and its physics
+- **[Getting started](docs/GETTING_STARTED.md):** running from a terminal, setting up your own planet, and checking that it works
+- **[How it works](docs/HOW_IT_WORKS.md):** the model and its physics
 - **[All the documentation](docs/README.md)**, including the code guide, the glossary and the research record
 
 ### I want to contribute!

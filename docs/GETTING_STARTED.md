@@ -48,13 +48,13 @@ In a new terminal, go to `model` and run the `activate` line again. Then start t
 | `python main.py --gui` | Shows the settings in a window, then runs there | |
 | `python main.py` | The default run: 120 days of a flat planet that is all land | 3 to 15 minutes |
 | `python main.py examples/weather_1200.toml` | The same run, saved in a folder of its own; a short settings file to copy and change | 3 to 15 minutes |
-| `python main.py examples/earth.toml` | Earth with its mountains and seas, for 3 years | about 3.5 hours |
+| `python main.py examples/earth.toml` | Earth with its mountains and seas, for 3 years | 1 to 3.5 hours |
 
 The times depend on your computer: the longer ones were measured on an older desktop. [PERFORMANCE.md](PERFORMANCE.md) says how they change with the settings.
 
 ## What you will see
 
-While the model runs, a plot shows the atmosphere averaged around each line of latitude. Latitude runs along the bottom and height up the side. The height is given as σ ([sigma](glossary.md#sigma-σ)), the fraction of the air that lies above: 1 is the ground and 0.2 is about 12 km up.
+While the model runs, a plot shows the atmosphere averaged around each line of latitude. Latitude runs along the bottom and height up the side. The height is given as σ ([sigma](GLOSSARY.md#sigma-σ)), the fraction of the air that lies above: 1 is the ground and 0.2 is about 12 km up.
 
 - **Colours:** temperature.
 - **White lines:** the east-west wind in m/s. Solid lines blow from the west, dashed lines from the east.
@@ -74,7 +74,7 @@ A settings file controls everything about a run: the grid, the length, what to s
 
 [`model/examples/`](../model/examples) has some to start from. The window from `python main.py --gui` changes the same settings.
 
-By default, a run spends its first 90 days on a coarser grid. This [spin-up](glossary.md#spin-up) lets the climate settle quickly before the full grid takes over.
+By default, a run spends its first 90 days on a coarser grid. This [spin-up](GLOSSARY.md#spin-up) lets the climate settle quickly before the full grid takes over.
 
 ### Mountains and seas
 
@@ -106,6 +106,6 @@ GitHub runs the last two on every push and pull request. If you meant to change 
 
 ## Where to go next
 
-- [How it works](how_it_works.md) explains the model and its physics.
+- [How it works](HOW_IT_WORKS.md) explains the model and its physics.
 - [Performance](PERFORMANCE.md) helps you choose a resolution and says what each one can show.
 - [Next steps](NEXT_STEPS.md) lists what the model still gets wrong.

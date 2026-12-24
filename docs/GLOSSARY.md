@@ -16,7 +16,7 @@ How much spin something has around an axis. The atmosphere gains and loses it on
 
 ### Betts-Miller scheme
 
-A simple way to stand in for thunderstorms, which are too small for the grid. It nudges an unstable column of air towards the state that storms would leave behind. [More](how_it_works.md#moist-convection)
+A simple way to stand in for thunderstorms, which are too small for the grid. It nudges an unstable column of air towards the state that storms would leave behind. [More](HOW_IT_WORKS.md#moist-convection)
 
 ### Biome score
 
@@ -32,7 +32,7 @@ The edge shared by two neighbouring pixels. Winds are stored there. Not to be co
 
 ### Boundary layer
 
-The lowest kilometre or two of air, which is stirred by contact with the ground. [More](how_it_works.md#friction-and-the-boundary-layer)
+The lowest kilometre or two of air, which is stirred by contact with the ground. [More](HOW_IT_WORKS.md#friction-and-the-boundary-layer)
 
 ### Coriolis effect
 
@@ -60,7 +60,7 @@ A standard benchmark for the winds of an atmosphere model. It replaces the physi
 
 ### Hyperviscosity
 
-A smoothing that removes noise at the smallest scale of the grid and leaves larger motion almost untouched. [More](how_it_works.md#smoothing-the-smallest-scales)
+A smoothing that removes noise at the smallest scale of the grid and leaves larger motion almost untouched. [More](HOW_IT_WORKS.md#smoothing-the-smallest-scales)
 
 ### Köppen classes
 
@@ -84,7 +84,7 @@ The water vapour in the air as a share of the most it could hold at that tempera
 
 ### Sigma (σ)
 
-The model's measure of height: the pressure as a fraction of the pressure at the ground. It is 1 at the ground, about 0.5 at 5 km up, and 0 at the top of the atmosphere. [More](how_it_works.md#vertical-layers)
+The model's measure of height: the pressure as a fraction of the pressure at the ground. It is 1 at the ground, about 0.5 at 5 km up, and 0 at the top of the atmosphere. [More](HOW_IT_WORKS.md#vertical-layers)
 
 ### Specific humidity
 
@@ -92,16 +92,16 @@ The mass of water vapour in each kilogram of air.
 
 ### Spin-up
 
-The first part of a run, while the climate settles from its artificial start. CLAuDE can do it on a coarser, faster grid. [More](how_it_works.md#moving-to-a-finer-grid)
+The first part of a run, while the climate settles from its artificial start. CLAuDE can do it on a coarser, faster grid. [More](HOW_IT_WORKS.md#moving-to-a-finer-grid)
 
 ### Sponge layer
 
-A zone near the model's lid where winds are damped, so that false winds don't build up beneath it. [More](how_it_works.md#the-sponge-layer)
+A zone near the model's lid where winds are damped, so that false winds don't build up beneath it. [More](HOW_IT_WORKS.md#the-sponge-layer)
 
 ### Timestep
 
-The jump in simulated time between one state of the model and the next: at most 17 minutes, and less on fine grids. [More](how_it_works.md#the-timestep)
+The jump in simulated time between one state of the model and the next: at most 17 minutes, and less on fine grids. [More](HOW_IT_WORKS.md#the-timestep)
 
 ### TRiSK
 
-The scheme that calculates the winds on CLAuDE's irregular grid. Its name joins those of its authors: Thuburn, Ringler, Skamarock and Klemp. [More](how_it_works.md#what-pushes-the-air)
+The scheme that calculates the winds on CLAuDE's irregular grid. Its name joins those of its authors: Thuburn, Ringler, Skamarock and Klemp. [More](HOW_IT_WORKS.md#what-pushes-the-air)

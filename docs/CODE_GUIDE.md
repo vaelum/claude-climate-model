@@ -1,6 +1,6 @@
 # Code guide
 
-This page says what each file in [`model/`](../model) does and how the data is held, so that you can find the code for a process and change it. For the physics itself, read [How it works](how_it_works.md).
+This page says what each file in [`model/`](../model) does and how the data is held, so that you can find the code for a process and change it. For the physics itself, read [How it works](HOW_IT_WORKS.md).
 
 CLAuDE is written in Python because it is easy to read, even if it isn't the fastest language. One process should be one function that a newcomer can follow.
 
@@ -12,7 +12,7 @@ To change something:
 
 1. Find the process in the tables below.
 2. Change its function, or a constant at the top of its file or in `claude_constants.py`.
-3. Run `python check_model.py` and `python regression_test.py` (see [Check that it works](getting_started.md#check-that-it-works)).
+3. Run `python check_model.py` and `python regression_test.py` (see [Check that it works](GETTING_STARTED.md#check-that-it-works)).
 
 A new process should be its own function, off until it is tested, with a new check. Processes of the land or sea surface belong in `land_sea_processes.py` or beside it.
 
@@ -114,4 +114,4 @@ The planet's constants are read each time they are used, as `constants.GRAVITY` 
 
 The file can be read without the model, with `numpy.load`. It includes the positions of the boundaries and the σ of each layer for that purpose.
 
-`regrid.change_resolution(atmosphere, n_points, n_levels)` moves a state onto a different grid; [How it works](how_it_works.md#moving-to-a-finer-grid) explains how.
+`regrid.change_resolution(atmosphere, n_points, n_levels)` moves a state onto a different grid; [How it works](HOW_IT_WORKS.md#moving-to-a-finer-grid) explains how.
