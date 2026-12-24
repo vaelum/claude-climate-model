@@ -160,7 +160,27 @@ You can create a Pull Request either through GitHub.com or through the GitHub [C
 
 ### Improving The Documentation
 
-The [documentation index](docs/README.md) lists every document and what it is for.
+Improvements to the documentation are welcome, from a corrected typo to a new page. The [documentation index](docs/README.md) lists what there is.
+
+Put new text where its reader will look for it:
+
+| It is about | It goes in |
+|---|---|
+| Installing, running or setting up a planet | [GETTING_STARTED.md](docs/GETTING_STARTED.md) |
+| What a process does, and its equations | [HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
+| Which file does what, and how the data is held | [CODE_GUIDE.md](docs/CODE_GUIDE.md) |
+| A term that needs explaining | [GLOSSARY.md](docs/GLOSSARY.md), linked from where the term is first used |
+| Run times, and what each resolution shows | [PERFORMANCE.md](docs/PERFORMANCE.md) |
+| A known weakness, or an idea for a fix | [NEXT_STEPS.md](docs/NEXT_STEPS.md) |
+| Test results, and why a choice was made | [docs/research/](docs/research/README.md) |
+
+- **Change the documentation together with the code.** If you change a default or add a process, update the pages that mention it in the same Pull Request.
+- **Leave the findings in `docs/research/` as they are.** They record what was known at the time, and the code cites them by file name and section number. Add new findings as new sections, and don't rename or renumber old ones.
+- **Say each thing once,** and link to it from elsewhere.
+- **Write for readers new to climate physics or to Python.** Explain a term, or link it to the glossary.
+- **Put images in a `figures/` folder next to the document that shows them,** such as [`docs/research/figures/`](docs/research/figures), and start their names with the name of the document that shows them, such as `RADIATION_ASSESSMENT_after_biomes.png`.
+- **Write formulas in LaTeX:** in a code block marked `math`, or as `$x^2$` in a line of text. GitHub shows them as maths. Between the `$` signs, don't put a backslash before a punctuation mark, as in `\,`: GitHub drops it.
+- **Check your links** before you submit.
 
 If you add, move or rename a file, run `python .github/check_docs.py` from the top of the repository. It finds links and file paths in the documents that lead nowhere, and GitHub runs it on every push and pull request.
 
@@ -203,7 +223,7 @@ In addition to PEP8 styling, please note the following guidelines:
 
 ### Other Requirements for Submission
 
-- Strictly use `snake_case` for your `file_names`.
+- Strictly use `snake_case` for your `file_names`, except Markdown files, which use `UPPERCASE_UNDERSCORE`.
 - Please avoid creating new directories if at all possible. Try to fit your work into the existing directory structure. If you believe that a new directory is important for what you want to achieve, then please add additional detail to your Pull Request regarding this.
 - If you have modified/added code, make sure that the all code runs correctly, not just your feature/fix.
 - If you have modified/added documentation, ensure that your language is concise, and contains no grammatical or spelling errors.
