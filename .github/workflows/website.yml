@@ -1,0 +1,53 @@
+# Builds the website as one file and publishes it on GitHub Pages, on every push to
+# the branches below, or by hand from the Actions tab. To use it in another copy of the
+# repository, choose "GitHub Actions" as the source under Settings > Pages; a branch
+# other than the default one must also be allowed under Settings > Environments > github-pages.
+name: Website
+
+on:
+  push:
+    branches: [main, docs-reorganize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# (one at a time: a newer push waits for a deployment that is under way)
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Build the website as one file
+        run: python website/website.py bundle
+      - name: Tests
+        run: |
+          website/venv/bin/python website/test_docs_sections.py
+          website/venv/bin/python website/test_bundle.py
+      - name: Make it the start page
+        run: |
+          mkdir _site
+          cp website/CLAuDE_website.html _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
