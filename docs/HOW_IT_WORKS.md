@@ -30,7 +30,7 @@ The pixel centres are spread evenly over the planet along a Fibonacci spiral (`f
 
 ### Vertical layers
 
-The height of a layer is given as σ, or [sigma](GLOSSARY.md#sigma-σ): the pressure there as a fraction of the pressure at the ground. At the ground σ is 1, and at the top of the atmosphere it is 0. The layers therefore follow the ground: over a mountain they are squeezed together, and none of them runs into it.
+The height of a layer is given as σ, or [sigma](GLOSSARY.md#sigma-σ): the pressure there as a fraction of the pressure at the ground. At the ground σ is 1, and at the top of the atmosphere it is 0. The layers therefore follow the ground: they rise over a mountain, and none of them runs into it. There is less air above a mountain, so each layer holds less of it there.
 
 By default the 20 layers are evenly spaced in σ, so each holds the same share of the column's air. The setting `level_spacing` can also make them finer near the ground and the top, or take a list. In tests, 20 even layers suited the physics best, and 15 stretched ones were nearly as good at three-quarters of the cost ([RADIATION_ASSESSMENT.md, section 4](research/RADIATION_ASSESSMENT.md#4-the-layers)).
 
