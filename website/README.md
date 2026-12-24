@@ -41,6 +41,8 @@ A section is everything under a heading, up to the next heading of the same or a
 
 Don't copy text from the documents. If a section doesn't read well on its own, improve it in its document.
 
+Formulas are written in LaTeX, in the documents and on pages alike: `$x^2$` in a line of text, or a code block marked `math`. GitHub shows them as maths too. The website turns them into MathML, which browsers draw by themselves. A formula it can't read stops the build; `split` works for several lines, `aligned` doesn't.
+
 These options can follow the title:
 
 | Option | What it does |
@@ -96,3 +98,4 @@ Words that link to the glossary become `<glossary-term>` elements by themselves,
 | `docs_sections.py` | Puts the sections into the pages |
 | `test_docs_sections.py` | Its tests: `python website/test_docs_sections.py` |
 | `theme/` | The page template, the style and the elements |
+| `theme/fonts/` | STIX Two Math, the font of the formulas, and its licence ([SIL Open Font License](theme/fonts/OFL.txt)) |

@@ -40,7 +40,7 @@ Temperature and horizontal wind are held at the middle of each layer. The vertic
 
 The horizontal wind is held at the midpoint between each pair of neighbouring pixels, because wind is what carries air from one to the other. `wind_u` is the wind towards the east, and `wind_v` the wind towards the south.
 
-The vertical velocity in the equations is `sigma_dot`, the rate of change of σ. The upward velocity in m/s, `wind_w`, is only for plotting: it is estimated from the overturning circulation averaged around each line of latitude, so it is the same at every longitude.
+The vertical velocity in the equations is $\dot\sigma$, the rate of change of σ (`sigma_dot` in the code). The upward velocity in m/s, `wind_w`, is only for plotting: it is estimated from the overturning circulation averaged around each line of latitude, so it is the same at every longitude.
 
 ### Regions of finer detail
 
@@ -94,9 +94,11 @@ Clouds have no effect on longwave radiation by default; the calibrated greenhous
 
 Warm ground heats the lowest layer of air by:
 
-`H = air density × cp × C_H × wind speed × (ground temperature − air temperature)`
+```math
+H = \rho \, c_p \, C_H \, V \, (T_\text{ground} - T_\text{air})
+```
 
-`C_H` is `SURFACE_HEAT_TRANSFER_COEFF`, 0.001. The wind counts as at least 1 m/s. The equation is solved implicitly, so it is stable for any timestep.
+Here $\rho$ is the density of the air, $c_p$ its heat capacity and $V$ the wind speed. $C_H$ is `SURFACE_HEAT_TRANSFER_COEFF`, 0.001. The wind counts as at least 1 m/s. The equation is solved implicitly, so it is stable for any timestep.
 
 ### Land, sea and their heat
 
@@ -117,18 +119,23 @@ Once a climate has settled, `thermodynamics.energy_budget(atmosphere)` gives the
 
 ### What pushes the air
 
-The scheme is called [TRiSK](GLOSSARY.md#trisk) (Thuburn et al. 2009; Ringler et al. 2010), and the MPAS model uses it on the same kind of grid. Only the wind *across* each boundary, `u`, is stepped forward, since that is what carries air between pixels:
+The scheme is called [TRiSK](GLOSSARY.md#trisk) (Thuburn et al. 2009; Ringler et al. 2010), and the MPAS model uses it on the same kind of grid. Only the wind *across* each boundary, $u$, is stepped forward, since that is what carries air between pixels:
 
-`du/dt = (ζ + f) u⊥ − d(K + Φ)/dn − R T d(ln ps)/dn − sigma_dot du/dσ − friction`
+```math
+\begin{split}
+\frac{\partial u}{\partial t} = {} & (\zeta + f) \, u^\perp - \frac{\partial (K + \Phi)}{\partial n} \\
+& - R T \, \frac{\partial \ln p_s}{\partial n} - \dot\sigma \, \frac{\partial u}{\partial \sigma} - \text{friction}
+\end{split}
+```
 
 | Term | Meaning |
 |---|---|
-| `(ζ + f) u⊥` | the turning of the wind: `f` by the planet's rotation (the [Coriolis effect](GLOSSARY.md#coriolis-effect)), `ζ` by the wind's own spin; `u⊥` is the wind along the boundary |
-| `d(K + Φ)/dn` | the change from one pixel to the other of kinetic energy `K` and [geopotential](GLOSSARY.md#geopotential) `Φ` (gravity × height) |
-| `R T d(ln ps)/dn` | the push from differences in surface pressure `ps` |
-| `sigma_dot du/dσ` | wind carried up or down from other layers |
+| $(\zeta + f) u^\perp$ | the turning of the wind: $f$ by the planet's rotation (the [Coriolis effect](GLOSSARY.md#coriolis-effect)), $\zeta$ by the wind's own spin; $u^\perp$ is the wind along the boundary |
+| $\partial (K + \Phi) / \partial n$ | the change from one pixel to the other of kinetic energy $K$ and [geopotential](GLOSSARY.md#geopotential) $\Phi$ (gravity × height) |
+| $R T \partial \ln p_s / \partial n$ | the push from differences in surface pressure $p_s$ |
+| $\dot\sigma \partial u / \partial \sigma$ | wind carried up or down from other layers |
 
-Every horizontal term is a difference between two neighbouring pixels or corners. The spin `ζ` is measured exactly at each corner of the grid, as the circulation around it.
+Every horizontal term is a difference between two neighbouring pixels or corners. The spin $\zeta$ is measured exactly at each corner of the grid, as the circulation around it.
 
 ### Turning without gaining speed
 
@@ -238,13 +245,15 @@ The water in the air changes only by evaporation and rain (check 24). Its weight
 
 Water evaporates from sea, ice and wet ground (`moisture.surface_fluxes()`):
 
-`E = air density × C_E × wind speed × β × (saturation humidity at the ground − humidity of the air)`
+```math
+E = \rho \, C_E \, V \, \beta \, (q_\text{ground} - q_\text{air})
+```
 
-`C_E` equals `C_H`. Saturation humidity comes from the formula of Bolton (1980), and the ground loses the heat that evaporation takes (2.5 million J per kg). `β` is 1 over sea and ice, and over land depends on the soil.
+Here $q_\text{air}$ is the humidity of the air, and $q_\text{ground}$ the saturation humidity at the ground's temperature: the most that air that warm can hold. $C_E$ equals $C_H$, and $\rho$ and $V$ are as for [heat](#heat-from-the-ground-to-the-air). Saturation humidity comes from the formula of Bolton (1980), and the ground loses the heat that evaporation takes (2.5 million J per kg). $\beta$ is 1 over sea and ice, and over land depends on the soil.
 
 ### Soil
 
-The soil is a 'bucket' holding at most 150 mm of water (Manabe 1969). Rain fills it, evaporation empties it, and the overflow runs off and is not followed further. `β` rises with the water in the bucket and reaches 1 when it is three-quarters full.
+The soil is a 'bucket' holding at most 150 mm of water (Manabe 1969). Rain fills it, evaporation empties it, and the overflow runs off and is not followed further. $\beta$ rises with the water in the bucket and reaches 1 when it is three-quarters full.
 
 On land, plants and soil also hold water back. A surface resistance of 100 s/m, in series with the air's own, stands for this (`moisture.LAND_SURFACE_RESISTANCE`). The soil starts dry.
 

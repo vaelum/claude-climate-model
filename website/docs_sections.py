@@ -21,14 +21,19 @@ can't silently empty a page. Options, after the title:
 Every document also gets a page of its own (documents/...), so each link in the
 text leads somewhere. Links go to the page that shows the section, if there is
 one, and otherwise to the document's own page; links to code go to GitHub.
+
+Formulas are written in LaTeX, as GitHub shows them: $...$ in a line of text, or a
+code block marked math. They become MathML, which browsers draw by themselves.
 '''
 import copy
 import difflib
 import posixpath
 import re
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from urllib.parse import unquote
 
+from latex2mathml.converter import convert
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from mkdocs.exceptions import PluginError
@@ -41,9 +46,48 @@ GLOSSARY = 'docs/GLOSSARY.md'
 DOCUMENTS = ('README.md', 'model/README.md', 'docs/**/*.md')
 
 DIRECTIVE = re.compile(r'^\{\{\s*section\s+"([^"]+)"\s+"([^"]+)"(.*?)\}\}\s*$')
+# (no space inside the $s, and no letter or digit after them, so that prices stay text)
+INLINE_FORMULA = re.compile(r'\$(?!\s)([^$`]+)(?<!\s)\$(?!\w)')
 OPTION = re.compile(r'\s*(\w+)=(?:"([^"]*)"|(\S+))')
 
 markdown = MarkdownIt('commonmark', {'html': True}).enable(['table', 'strikethrough'])
+
+
+def formula(latex, block):
+    '''a formula in LaTeX as MathML. (latex2mathml passes on what it doesn't know, so its result is checked)'''
+    latex = latex.strip()
+    try:
+        result = convert(latex, display='block' if block else 'inline')
+        ElementTree.fromstring(result)
+        understood = '\\' not in result and latex.count('{') == latex.count('}')
+    except Exception:       # (it has many kinds of error, and no common one)
+        understood = False
+    if not understood:
+        raise PluginError(f"can't read the formula: {latex}")
+    return f'<div class="formula" tabindex="0">{result}</div>\n' if block else result
+
+
+def render_fence(renderer, tokens, index, options, env):
+    '''a code block, which is a formula if it is marked math'''
+    if tokens[index].info.strip() == 'math':
+        return formula(tokens[index].content, block=True)
+    return type(renderer).fence(renderer, tokens, index, options, env)
+
+
+def find_formula(state, silent):
+    '''a formula in a line of text: $...$'''
+    match = INLINE_FORMULA.match(state.src, state.pos)
+    if not match:
+        return False
+    if not silent:
+        state.push('formula', '', 0).content = match[1]
+    state.pos = match.end()
+    return True
+
+
+markdown.inline.ruler.after('escape', 'formula', find_formula)
+markdown.add_render_rule('formula', lambda renderer, tokens, index, *_: formula(tokens[index].content, block=False))
+markdown.add_render_rule('fence', render_fence)
 
 
 def plain_text(inline):

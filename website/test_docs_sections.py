@@ -315,6 +315,30 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(self.headings(page), [('h2', 'Run')])
         self.assertIn('Done.', page.text)
 
+    def test_formulas(self):
+        self.build({'docs/TEST.md': '# Test\n\nThe speed $u_\\text{air}$ is here.\n\n```math\n\\frac{a}{b}\n```\n\n'
+                                    '| Term |\n|---|\n| $x^2$ |\n',
+                    'website/pages/index.md': '{{ section "docs/TEST.md" "Test" }}\n'})
+        html = (self.root/'website/site/index.html').read_text(encoding='utf-8')
+        self.assertEqual(html.count('<math'), 3)
+        self.assertEqual(html.count('display="block"'), 1)
+        self.assertIn('<mfrac>', html)
+        self.assertNotIn('$', html)
+
+    def test_prices_and_code_are_not_formulas(self):
+        self.build({'docs/TEST.md': '# Test\n\nIt costs 5$ or $6, from $7 to $8, or `$x$`.\n\n```\n$ python main.py $x$\n```\n',
+                    'website/pages/index.md': '{{ section "docs/TEST.md" "Test" }}\n'})
+        html = (self.root/'website/site/index.html').read_text(encoding='utf-8')
+        self.assertNotIn('<math', html)
+        self.assertIn('5$ or $6', html)
+
+    def test_unreadable_formulas_stop_the_build(self):
+        for latex in (r'\unknown x', r'\frac{a', 'a & b', r'\left( a', r'\begin{aligned} a &= b \end{aligned}'):
+            with self.subTest(latex=latex):
+                error = self.build_error({'docs/TEST.md': f'# Test\n\n```math\n{latex}\n```\n',
+                                          'website/pages/index.md': '{{ section "docs/TEST.md" "Test" }}\n'})
+                self.assertIn(latex, error)
+
     def test_every_document_has_a_page(self):
         self.build({'README.md': '# Project\n', 'model/README.md': '# Model\n', 'docs/HOW_IT_WORKS.md': RADIATION,
                     'docs/research/NOTES.md': '# Notes\n', 'website/pages/index.md': '# Page\n'})

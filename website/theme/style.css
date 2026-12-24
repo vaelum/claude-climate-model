@@ -94,6 +94,15 @@ code { font-family: var(--code); font-size: .84em; background: color-mix(in srgb
 pre { background: var(--raised); border: 1px solid var(--line); border-radius: .4rem; padding: .9rem 1.1rem; overflow-x: auto; line-height: 1.5; }
 pre code { background: none; padding: 0; font-size: .92rem; overflow-wrap: normal; }
 
+/* a formula; one too wide for the screen scrolls by itself */
+.formula { margin: 0 0 1.1rem; padding: .3rem 0; overflow-x: auto; overflow-y: hidden; font-size: 1.12em; }
+math { font-family: "STIX Two Math", math; }
+/* (a formula of several lines is a table, but browsers ignore how MathML aligns its columns) */
+mtd { padding: .25em 0; }
+mtd[columnalign=right] { text-align: right; }
+mtd[columnalign=left] { text-align: left; }
+@font-face { font-family: "STIX Two Math"; src: url(fonts/STIXTwoMath-Regular.woff2) format("woff2"); font-display: swap; }
+
 /* (a wide table scrolls by itself, rather than the whole page) */
 table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-family: var(--plain); font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; vertical-align: top; padding: .55rem 1.3rem .55rem 0; border-bottom: 1px solid var(--line); }
