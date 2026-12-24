@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page and page.is_homepage %}{{ config.site_name }}{% else %}{% block title %}{{ page.title }}{% endblock %} · {{ config.site_name }}{% endif %}</title>
+  <meta name="description" content="{{ config.site_description }}">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="{{ 'style.css'|url }}">
+  <script type="module" src="{{ 'elements/all.js'|url }}"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="top">
+  <a class="name" href="{{ nav.homepage.url|url }}">CLAuDE</a>
+  <nav aria-label="Main">
+    {%- for item in nav if not item.is_page or not item.is_homepage %}
+    {%- set first = item if item.is_page else item.children[0] %}
+    <a href="{{ first.url|url }}"{% if item.active %} aria-current="{{ 'page' if item.is_page else 'true' }}"{% endif %}>{{ item.title }}</a>
+    {%- endfor %}
+  </nav>
+  <form action="{{ 'search.html'|url }}" role="search">
+    <input type="search" name="q" placeholder="Search" aria-label="Search">
+  </form>
+</header>
+{%- set chapters = page.parent.children if page and page.parent else [] %}
+<div class="page{% if chapters %} with-chapters{% endif %}">
+  {%- if chapters %}
+  <nav class="chapters" aria-label="Chapters">
+    <ol>
+      {%- for chapter in chapters %}
+      <li><a href="{{ chapter.url|url }}"{% if chapter.active %} aria-current="page"{% endif %}>{{ chapter.title }}</a></li>
+      {%- endfor %}
+    </ol>
+  </nav>
+  {%- endif %}
+  <main id="content">
+    {%- block content %}
+    {%- if page.meta.document %}
+    <p class="document">This is <code>{{ page.meta.document }}</code>, as it is in the repository.</p>
+    {%- endif %}
+    {%- set sections = page.toc.items[0].children if page.toc.items else [] %}
+    {%- if page.meta.document and sections|length > 3 %}
+    <details class="contents">
+      <summary>On this page</summary>
+      <ul>
+        {%- for section in sections %}
+        <li><a href="{{ section.url }}">{{ section.title }}</a></li>
+        {%- endfor %}
+      </ul>
+    </details>
+    {%- endif %}
+    {{ page.content }}
+    {%- if chapters %}
+    <nav class="onward" aria-label="Next and previous chapter">
+      {%- if page.previous_page and page.previous_page in chapters %}
+      <a class="previous" href="{{ page.previous_page.url|url }}"><span>Previous</span> {{ page.previous_page.title }}</a>
+      {%- endif %}
+      {%- if page.next_page and page.next_page in chapters %}
+      <a class="next" href="{{ page.next_page.url|url }}"><span>Next</span> {{ page.next_page.title }}</a>
+      {%- endif %}
+    </nav>
+    {%- endif %}
+    {%- endblock %}
+  </main>
+</div>
+{%- block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends "main.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1>Search</h1>
+<form class="search-page" role="search">
+  <input type="search" name="q" id="mkdocs-search-query" placeholder="Search the documentation" aria-label="Search the documentation" autofocus>
+</form>
+<div id="mkdocs-search-results" aria-live="polite"></div>
+<noscript><p>Searching needs JavaScript. The rest of the site works without it.</p></noscript>
+{% endblock %}
+{% block scripts %}
+<script>var base_url = {{ base_url|tojson }};</script>
+{% for script in config.extra_javascript %}{{ script|script_tag }}
+{% endfor %}
+{% endblock %}
