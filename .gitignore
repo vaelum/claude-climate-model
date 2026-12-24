@@ -6,3 +6,4 @@ model/build_app.log
 website/site/
 website/venv/
 website/__pycache__/
+website/CLAuDE_website.html
