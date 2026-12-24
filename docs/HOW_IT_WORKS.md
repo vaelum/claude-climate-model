@@ -1,137 +1,348 @@
-# How the code works
+# How CLAuDE works
 
-CLAUDE simulates the atmosphere of a perfectly spherical terrestrial planet. 
+CLAuDE simulates the atmosphere of a rocky, perfectly round planet. This page starts with the idea in plain words, then explains each process and the equations behind it. You don't need the later sections to run the model.
 
-The surface of this planet is divided into an irregular grid, with each grid cell referred to as a Pixel. Each Pixel() object contains arrays of values of variables such as air temperature, density, and net mass flux at a list of vertical levels. 
+## Overview
 
-All the physics is calculated for every Pixel (or Boundary) at once, by functions in thermodynamics.py, dynamics.py, advection.py and convection.py (e.g. thermodynamics.update_temp(atmosphere, sun_lon), dynamics.update_winds(atmosphere)), called in order by simulation.run(), working on arrays with one row per Pixel (or Boundary) and one column per layer. These arrays are held in atmosphere.pixel_fields and atmosphere.boundary_fields (see the Fields class), and each Pixel and Boundary's own attributes (e.g. pixel.air_temp, pixel.ground_temp, boundary.wind_u) read and write its row of them, so values can still be looked at or changed one Pixel at a time.
+The model divides the planet's surface into cells called pixels, 1,200 by default. Above each pixel stands a column of air, cut into 20 layers. For each piece of air the model stores its temperature and humidity; for each edge between two pixels, a boundary, it stores the wind.
 
-The atmosphere above each Pixel is divided into layers, by default evenly spaced in sigma coordinates (grid.level_spacing: "even", "stretched", finer near the ground and towards the top, or a list of the sigma of the interfaces; see grid.level_interfaces and RADIATION_ASSESSMENT.md, section 4: 20 even layers suit the physics best, 15 stretched ones are nearly as good at three-quarters of the cost), i.e. the value of the coordinate is the fraction of atmospheric depth (pressure / surface pressure) at that altitude. E.g. sigma=1 is ground level, and sigma=0 is the top of the atmosphere. CLAuDE uses a Lorenz grid (see section 22.2 of Satoh (2014), and vertical_grid() in grid.py): temperature and horizontal winds are held at the middle of each layer (Atmosphere.levels), while vertical velocity (sigma_dot) is held on the interfaces between layers (Atmosphere.interfaces), including the ground and the top, where it is zero. The number of layers is set by build_atmosphere(n, n_levels=...). The Atmosphere() object also holds lists of Pixels in the atmosphere, and 'master' lists of each variable (e.g. air temperature, geopotential) at each layer, to aid in plotting.
+Time moves forward in small jumps, or timesteps, of at most 17 minutes. In each one, the model works out:
 
-Vertical motion is calculated as sigma_dot, on the layer interfaces above each Pixel. Each Pixel also has an upward velocity in m/s (wind_w), but this is only a diagnostic for plotting: it is estimated from the zonal-mean overturning circulation (the mass streamfunction; see dynamics.update_overturning()), so it is the same at every longitude in a latitude band and is not used by the model's equations. Horizontal air velocity (wind_u and wind_v for zonal and meridional velocity respectively) are instead calculated at the midpoint of the interface between Pixels. These locations are referred to as Boundary() objects. Each Boundary is associated with its two neighbouring Pixels, and contains values of horizontal velocity in each layer.
+1. **Sunlight and heat.** The sun warms the ground, the ground warms the air, and both lose heat to space.
+2. **Wind.** Differences in pressure push the air, the planet's rotation turns it, and the ground slows it.
+3. **Transport.** The wind carries air, heat and water from pixel to pixel.
+4. **Rising and mixing.** Warm air under cold air overturns. Damp air rises, condenses and rains.
+5. **The surface.** Water evaporates, soil wets and dries, sea ice and snow come and go.
 
-The file fibonacci_spiral.py evenly distributes a set number of points around the planet (using the 'offset' form of the spiral, which avoids an irregular cluster of points at each end of the spiral that made the model unstable) such that the Pixels, bounded by the Boundary objects, form a Voronoi pattern. Extra points can be added with build_atmosphere(n, extra_points=[(longitude, colatitude), ...]), e.g. to increase the resolution around a key dynamical feature such as extreme orography; any original point very close to an extra point is removed, so that no two pixel centres end up much closer together than the extra points' own spacing.
+Nobody tells the model where the jet streams, trade winds or deserts should be. They form, or fail to, from these steps. After months of simulated time the planet settles into its climate, and that climate is the result.
 
-Where extra points are added, the grid is then 'smoothed' (grid.smooth_points(), SMOOTHING_PASSES = 20 passes of Lloyd's algorithm): each pixel centre is moved to the centre of mass of its own cell, weighted by the pixel density the grid is meant to have, smoothed so that the change in pixel size is gradual. Without it, the pixels at the edge of a refined region have their centres up to a whole cell width from their cells' centres of mass, and are up to ~8 times larger than their neighbours, which makes the numerics there inaccurate and (in long runs) unstable. The price: the gradual transition is made from the same points, so the region at full resolution is smaller than the cap the extra points were put in (e.g. ~13 rather than 20 degrees in radius); ask for a cap ~5 degrees larger. Grids made only from the Fibonacci spiral are already very nearly centroidal (centres within 6% of a cell width of their centres of mass), and are not smoothed. Saved states record whether their grid was smoothed, so older states rebuild exactly.
+Two rules hold throughout. **What should be conserved is conserved:** the mass of the air, its water and its energy don't leak away through rounding or shortcuts, and automatic checks confirm it. And **each process can be switched off** in the settings, so you can see what it does.
 
-## Physics specifics
+### Names and numbers
 
-- Radiation model
-    - A grey radiation model based on Frierson, Held, and Zurita-Gotor, J. of the Atmos. Sci. (2006), with some modifications. See https://www.gfdl.noaa.gov/bibliography/related_files/dmwf0601.pdf
-    - Sunlight: the sun is overhead at latitude 'declination', which moves between +AXIAL_TILT and -AXIAL_TILT (23.5 degrees by default; settings planet.axial_tilt) over a year (planet.year_length), giving seasons; runs start at the northern spring equinox. Sunlight at the ground (before reflection) is LUMINOSITY x cos(angle of the sun from overhead), and a fraction ALBEDO of it is reflected.
-    - Calculated in thermodynamics.update_temp(): longwave fluxes are calculated on the layer interfaces (each layer transmits $\exp(-\text{optical thickness})$ of the radiation passing through it and emits the rest as a black body), each layer is heated by the net flux into it, and the ground temperature is updated from incoming short wavelength radiation, the balance of long wavelength radiation at the surface, and the sensible heat flux.
-    - The greenhouse effect (October 2026; see RADIATION_ASSESSMENT.md) is either computed from the gases in the air (planet.greenhouse = "computed", the default since 18 Nov 2026: thermodynamics.update_optical_depth) or fixed ("fixed": below). Computed: the well-mixed gases' optical depth, WELL_MIXED_OPTICAL_DEPTH x planet.greenhouse_gases (Earth's: 1; ~1.06 is about doubled CO2), evenly through the air (linear in sigma, as Byrne and O'Gorman 2013), plus water vapour's, from the water in each column (its own, averaged over a year: claude_constants.VAPOUR_PROFILE and the constants after it), mostly low down in the fixed effect's shape. So the greenhouse effect follows each planet's water without calibrating it for that planet, and a dry desert column holds in less heat and radiates more to space than a moist one: on Earth this scores best (DYNAMICS_ASSESSMENT.md, section 32). Fixed: the optical depth by latitude only, 7.5 at the equator and 1.9 at the poles for Earth (the default from 22 Oct to 18 Nov 2026; a dry planet: 6 and 1.5). A planet without water has only the well-mixed gases' greenhouse effect with "computed", so it is much colder than with "fixed".
-    - The fixed longwave optical depth is OPTICAL_DEPTH_EQUATOR at the ground at the equator and OPTICAL_DEPTH_POLE at the poles, varying as $\sin^2(\text{latitude})$ in between, and falls with height as a mix of $\sigma$ and $\sigma^4$, with the linear fraction set by OPTICAL_DEPTH_LINEAR_FRACTION (0.1, as in the paper); see grid.set_radiation(). Without the linear part (fraction 0) the stratosphere is almost transparent and takes decades to reach radiative equilibrium, so it stays close to its initial temperature.
-    - Calibration (October 2026): with Earth's solar constant (LUMINOSITY 1361 W/m^2), albedo 0.3 and the paper's optical depths (6 at the equator, 1.5 at the poles), the planet absorbs 238 W/m^2, as Earth does, and settles (at 600 pixels, with seasons, averaged over a year) at a global-mean surface air temperature of 288 K (Earth: ~288 K), with the ground ~300-313 K at the equator and ~250 K at the poles, and a mass-weighted mean air temperature of ~246 K. (Previously LUMINOSITY was 1000 and the optical depth 4 everywhere, which gave a planet ~20 K too cold, whose weak equator-to-pole contrast and high stability made weather systems weak.) With the same albedo, adding 1 to both optical depths warms the surface by ~7 K. This calibration is for the dry model: with water (see Water), the same settings leave Earth ~4 K too cold, and ~7 at the equator and ~2.5 at the poles give 14.9 C at 2 m (MOISTURE_ASSESSMENT.md); since 22 Oct 2026 the defaults are 7.5 and 1.9, for Earth with water, as reflective as Earth and with ozone's sunlight (DYNAMICS_ASSESSMENT.md); a dry planet still wants 6 and 1.5. Two longwave bands (an 'atmospheric window' and the rest; claude_constants.LONGWAVE_BANDS, off) and a stratospheric optical depth (off) are options: see DYNAMICS_ASSESSMENT.md.
-    - In a dry run the ground is ~11 K warmer than the air just above it on average, more than on Earth (~1-2 K), because the ground can only lose heat by radiation and by warming the air (sensible heat); on Earth evaporation carries away ~80 W/m^2. With water (see Water) it does.
-    - Sunlight absorbed by water vapour (October 2026; [physics] vapour_absorbs_sunlight, default on: moisture.sunlight_in_air): the fraction of Lacis and Hansen (1974) for the water in the sun's slanting path through each column (~15% of the sunlight in the moist tropics), warming each layer in proportion to its water, before the clouds and ground take their share. On Earth the air absorbs ~55 W/m^2 of sunlight this way (Earth: ~75 in all, with ozone, clouds and dust); evaporation and rain fall towards Earth's, and the biomes are more accurate (RADIATION_ASSESSMENT.md).
-    - With clouds (see Water), the albedo of land and open sea is planet.surface_albedo (0.13 for Earth: the ground and sea under a clear sky, with the sky's own scattering), and the clouds reflect sunlight themselves; planet.albedo (0.3, which also stands for the clouds) is used only without them. The optical depths stay as set: the greenhouse effect of water vapour and clouds is part of them, not calculated from the humidity.
-    - The sea-level pressure (planet.surface_pressure, hPa; Earth 1013) sets how much air a planet has; every pixel at sea level starts with it, and those over high ground with less (see Terrain). The greenhouse settings are for an atmosphere as thick as Earth's, and are scaled by $(\text{surface pressure} / 1013 \text{ hPa})^2$ (claude_constants.GREENHOUSE_PRESSURE_EXPONENT): a thicker atmosphere holds more of the gases that absorb, and each absorbs more at higher pressure ('pressure broadening'). In tests at 300 pixels with Earth's sunlight, the global-mean ground temperature went from ~247 K at 10 hPa (almost no greenhouse effect, and very cold poles, ~180 K, as thin air carries little heat polewards) to ~302 K at 1013 hPa and ~344 K at 2026 hPa. The model's layers are fractions of the surface pressure, so they follow the atmosphere whatever its thickness: its 'scale height', $R T / g$ (~7.5 km on Earth), shrinks with stronger gravity, and the model's top layer (sigma ~0.025) is ~3.7 scale heights up (~25 km on Earth, ~2.6 km with 10x Earth's gravity). The plots show pressure as well as sigma.
-    - Other planets: these are settings (planet.star_brightness, albedo, greenhouse_equator, greenhouse_poles and surface_pressure), so a fictional planet can be set up from its physical properties: e.g. a dry desert world (little water vapour) would have a small, even greenhouse effect (e.g. 1-2 at both); a world further from its star less sunlight (it falls with the square of the distance). thermodynamics.energy_budget(atmosphere) gives the global-mean sunlight absorbed, the heat radiated to space and the mean temperatures, to check a planet's climate once it has settled.
+The defaults given here are those in [`settings.toml`](../model/settings.toml) and the code in December 2026. Many are the result of long tests: the [research record](research/README.md) says how each was chosen. Names in `CAPITALS` are constants in the code, and "check 12" is a numbered test in [`check_model.py`](../model/check_model.py).
 
-- Terrain (terrain.py, grid.set_terrain(); settings [terrain])
-    - The height of the ground comes from a greyscale height map in latitude-longitude layout, resized to exactly 2:1, with grey turned into height in proportion between the heights of black and white. Each pixel gets the average height of the map over its area (each map cell belongs to the nearest pixel centre, weighted by its true area), so the global-mean height is kept exactly, and the land fraction of its area: seas come from a land map, or are wherever the ground is below sea level, or there are none; the sea's surface is at height 0.
-    - Features too small for the grid are then smoothed away by solving $(1 + s L^2) h = h_0$, with $L$ the Laplacian in units of each pixel's own size ($s$ = terrain.smoothing, 0.1): it damps features two pixels across by ~90% and ten pixels across by ~1%. On Earth at 5000 pixels, $s = 0.1$ was the strongest that kept the broad plateaus (Tibet, Antarctica, the Rockies) within 5% of their heights on the map, while taking ~25% off the steepest steps between pixels; narrow ranges (the Andes, Ethiopia) come out lower than on the map, as they must at that resolution. The highest pixel is the average over the highest plateau, never rescaled to the map's highest point.
-    - Extra pixels (terrain.extra_points) are placed where the terrain is steepest (terrain.place_pixels()): the error in representing the terrain is the spread of height within each pixel, ~ $g^2 A / 4 \pi$ for a slope $g$ and pixel area $A$, so its total ~ the integral of $g^2 / \text{pixel density}$, which for a given number of pixels is least with the density in proportion to $\lvert g \rvert$. Between the evenly spaced pixels' density and that of the smallest pixel allowed (terrain.smallest_pixel), this sets the density everywhere ('water filling'); the pixels are then placed at it by Lloyd's algorithm. On Earth, 10000 + 2000 pixels represent the terrain as well as 20000 evenly spaced ones (error 161 m against 160 m; 191 m with 10000); on Mars 10000 + 2000 do better than 12000 evenly spaced (417 against 446 m). But the timestep is set by the smallest pixels, so the run is slower everywhere: in cost, 10000 + 2000 is ~85% of 20000 evenly spaced.
-    - The ground's geopotential (gravity x height) is the bottom of the hydrostatic integration (dynamics.update_geopotential()), so the pressure force includes the slope of the ground. The air starts at rest at 273 K with the surface pressure falling with height from the planet's sea-level pressure (planet.surface_pressure), so it starts in balance; on Earth this gives a mean surface pressure of 986 hPa, as observed. The greenhouse effect of each pixel is scaled by its own (starting) surface pressure, squared: thinner air over high ground absorbs less.
-    - On the model's sloping layers the pressure force is the difference of two large terms, and its numerical error over steep slopes drives spurious winds. dynamics.reference_pressure_force() removes the error the force has for a reference atmosphere at rest: the planet's mean temperature at each pressure, with the surface pressure such air has over each pixel's ground (the 'reference atmosphere' method, Gary 1973). Then only departures from it give any error. In tests with air at rest (temperature falling 6.5 K/km), no radiation to damp anything, 1200 pixels: over a 5 km mountain two pixels wide, unsmoothed, the spurious wind after 10 days was 30 m/s without it and 2.2 m/s with it; the same mountain smoothed as usual (2.8 km), 3.0 and 0.28 m/s; a broad 5 km mountain after 20 days, 28 and 6.6 m/s. The reference's surface pressure must be fixed by the ground: built on the model's own surface pressure, the subtraction cancelled the force that pushes air back into a pixel that has lost air, and the model blew up within days. Its work is taken from the heat of the air, so energy is still conserved.
-    - The force of the ground's slope on the wind is balanced not by heat but by the potential energy of the air over the ground, Phi_s ps / g, as the continuity equation moves the air; the small difference from the continuity equation using the upwind surface pressure is given to the heat of the air (dynamics.conversion_heating()), as for the Coriolis term. Total energy, counting Phi_s ps / g, is conserved to within the timestep error (check 16).
-    - Land and sea differ in the heat capacity of the surface (land GROUND_HEAT_CAPACITY, 1E6 J/m^2/K; sea SEA_HEAT_CAPACITY, 2E8, a 50 m mixed layer, which takes ~1 year to warm and cool to the seasons) and in surface friction (FRICTION_TIMESCALE 1 day over land, FRICTION_TIMESCALE_SEA 2.5 days over the smoother sea), in proportion to each pixel's land fraction (during the spin-up the sea is a tenth as deep, SPIN_UP_SEA_FRACTION, so that it reaches the planet's climate within weeks: at full depth, starting at 270 K, Earth's seas would take years); not in albedo (the planet's albedo stands for its clouds too, or with clouds the surface albedo is the same for both). The sea is also where water comes from (see Water). With no height map, the planet is flat and all land, as before.
-    - Sea ice (land_sea_processes.update_sea_ice()): the sea in a pixel freezes as soon as its surface cools to 271 K (FREEZING_TEMPERATURE) and thaws as soon as it warms above it, covering the pixel's sea fraction. Over the ice the albedo is SEA_ICE_ALBEDO (0.6, against the planet's 0.3, which also stands for clouds), and the surface's heat capacity is land's, as the ice cuts the air off from the water below; so the surface of the polar seas can cool in winter as on Earth. Without it, the Arctic Ocean stayed at 266-278 K all winter, the equator-to-pole temperature difference in the northern hemisphere was only 17-27 K at 500 hPa (Earth ~40 K), and the northern jet only 16-23 m/s. Crude: the heat of freezing and thawing is left out, and a pixel's sea freezes or thaws all at once. In a dry run on Earth it rarely forms: with no evaporation the seas are far too warm, and the Arctic Ocean only reaches ~272 K by the end of winter. The sea starts at 285 K (grid.INITIAL_SEA_TEMP), so that it starts open.
-    - Dry land brighter (an option, off: land_sea_processes.DRY_LAND_ALBEDO, default 0): with clouds of the model's own, the land's albedo rises from SURFACE_ALBEDO towards DRY_LAND_ALBEDO as its soil dries, in proportion to 1 - wetness (the evaporation's beta), or, with DRY_LAND_SOIL > 0 (mm), to 1 - soil water/DRY_LAND_SOIL, so that only nearly empty soil brightens (land_sea_processes.surface_properties; check 47). Tested on Earth in November 2026 (DYNAMICS_ASSESSMENT.md section 22): it cools and dries the land where the model is already dry (the tropics' dry seasons, the Sahara), not the missing deserts, and lowered the score; not adopted.
-    - Snow on land (snow.py; [physics] snow_on_land, on by default since 9 Dec 2026): where the 2 m air over land is below freezing, the precipitation is kept as snow (up to SNOW_MOST, 2000 mm of water) and melted by the ground's heat above 0 C (the latent heat taken from the ground, the water to the soil). It raises the land's albedo in proportion to its depth (fully at 20 mm) toward 0.65 in the open and 0.35 under forests (where the warmest month is above 10 C, Koppen's tree line), falling to 0.45 as the ground warms from -10 to 0 C. Without it the ice sheets came out as tundra. With it, Earth needs planet.greenhouse_gases 1.06 (DYNAMICS_ASSESSMENT.md, sections 41-42).
-    - Saved states hold each pixel's surface_height and land_fraction (and, for grids with extra pixels for the terrain, the pixel centres), so a run carries on without its pictures. Moving onto a new grid (regrid.change_resolution(), e.g. after the spin-up) samples the terrain afresh from the map for the new pixels, and carries the surface pressure across as the pressure at sea level, so the air stays in balance over the new ground.
-    - seas = "everywhere" (in [terrain]) makes an ocean planet ('aquaplanet'): sea everywhere, at sea level, with no height map needed.
+## The grid
 
-- Surface sensible heat flux
-    - Heat passes from the ground to the lowest layer of air according to the bulk formula $H = \rho c_p C_H \lvert \text{wind} \rvert (T_\text{ground} - T_\text{air})$, with $\rho$ the air density, $c_p$ its heat capacity, $C_H$ = SURFACE_HEAT_TRANSFER_COEFF and a minimum wind speed SURFACE_MIN_WIND_SPEED. It is solved implicitly, so it is stable for any timestep. Convective adjustment then carries the heat upward.
+### Pixels
 
-- Horizontal velocity calculation
-    - Calculated for every Boundary and layer at once in dynamics.update_winds(), using equation 3.3.54 of Satoh (2014), including vertical advection of momentum.
-    - The 'TRiSK' scheme (dynamics.update_winds(), with the grid geometry and operators in trisk.py; Thuburn et al. 2009, Ringler et al. 2010, as used in the MPAS model on the same kind of grid). Only the wind across each Boundary is stepped forward: it is what carries air between Pixels. The momentum equation is written in 'vector-invariant' form, $\frac{\partial u}{\partial t} = (\zeta + f) u^\perp - \frac{\partial (K + \Phi)}{\partial n} - R T \frac{\partial \ln p_s}{\partial n} - \dot\sigma \frac{\partial u}{\partial \sigma} - \text{friction}$, where $\zeta$ is the relative vorticity (calculated exactly at each corner of the grid as the circulation round it), $K$ the kinetic energy, $u^\perp$ the wind along the Boundary and $\partial / \partial n$ the difference between the two Pixels either side. There are no separate curvature terms (they are part of $\zeta$ and $K$), and no stencils: every term is a difference between two neighbouring Pixels or corners.
-    - The Coriolis and vorticity term $(\zeta + f) u^\perp$ is built from the same flow of air across the neighbouring Boundaries as the continuity equation uses, turned to lie along each Boundary with the TRiSK weights. These are chosen so that the Coriolis force does no work (checked to 1e-15) and a wind in balance with the pressure stays balanced (exact on the grid). It is applied with the average of the wind before and after the step (Crank-Nicolson), found by three passes of substitution, so it turns the wind without changing its speed.
-    - The full wind at each Boundary (wind_u, wind_v: for plots, the ground-air heat flux, saving and changing resolution) is the wind across it plus the wind along it rebuilt with the same weights (rms error ~2% at 1200 pixels).
-    - Where four Pixels almost meet at a point, the spiral grids have some very short Boundaries (down to 1/1000 of the distance between the Pixel centres). The wind across such a Boundary moves almost no air, so no pressure force holds it back, and it drifted to ~90 m/s. Boundaries shorter than 1% of the distance between their Pixel centres (trisk.MERGE_BOUNDARIES; ~0.3% of Boundaries at 1200 pixels) are therefore removed from the dynamics, their two corners merged into one where four Pixels meet, and no air crosses them. (Merging more, e.g. up to 10%, made the pressure force create angular momentum, because the Pixels' remaining Boundaries no longer close up.)
-    - Hyperviscosity (trisk.build_hyperviscosity()) is a $\nabla^4$ diffusion built from the vector Laplacian, $\nabla^2 u = \nabla(\text{divergence}) + k \times \nabla(\text{vorticity})$, which is exact on the grid, symmetric and can only smooth. It is applied implicitly with a direct (LU) solve. Its strength is set from the divergent part, so that the finest scale is damped on HYPERVISCOSITY_TIMESCALE (1 day) where pixels are HYPERVISCOSITY_REFERENCE_SPACING apart, and faster in proportion where they are closer. This is 10x weaker than the earlier 'rbf' scheme needed: with its 0.1 days, weather systems at 1200 pixels were damped within ~1 day, and in the Held and Suarez (1994) test the eddies were 3-5x too weak, with no eddy-driven jets and a spurious westerly wind over the equator; with 1 day the test closely matches theirs (see the tests, below). (Setting the strength from the whole Laplacian, whose fastest rates are at the shortest Boundaries, left grid-scale noise hundreds of times too weakly damped, and it grew to 70 m/s). On a sphere the Laplacian of a solid-body rotation of the whole atmosphere is $-2u/R^2$, not zero, so $\nabla^4$ slowly damped that rotation, which carries all of the atmosphere's net angular momentum: in a balanced climate at 150 pixels this took out ~0.07 m/s per day, ten times more than the numerical source, and the surface winds had to be easterly everywhere to put it back. As in spectral models, the Laplacian is therefore shifted to $L + 2/R^2$ (trisk.HYPERVISCOSITY_KEEPS_ROTATION), which leaves that rotation alone (its damping time rises from ~90 to ~290 days at 150 pixels; the rest is the Laplacian's small error on this grid).
-    - It replaced the earlier 'rbf' scheme (October 2026), which was ~40% slower (18 against 11 ms per step at 150 pixels), created ~0.1 m/s per day of angular momentum, and couldn't be used with terrain. That scheme (dynamics.update_winds_rbf(), in the git history) steps forward the full wind vector at each Boundary, with gradients from RBF-FD stencils (see Horizontal gradients). Horizontal advection of momentum (dynamics.wind_advection()) treats the wind as a 3D vector: its x, y and z components are each advected, and the result is turned back into east and south components, which includes the 'curvature' terms (e.g. $u v \tan(\text{latitude}) / R$) without the $\tan(\text{latitude})$ that becomes infinite at the poles. The Coriolis force is applied with Crank-Nicolson, solved exactly. Its hyperviscosity (gradient_operators.hyperviscosity()) is $H = L G L$ from a symmetric 'graph' Laplacian $L$ over the Boundaries (each linked to its 8 nearest neighbours, with weight $\frac{1}{\text{spacing}_i \text{ spacing}_j}$), applied implicitly to the wind as a 3D vector. Because each RBF-FD stencil gives a non-zero weight to the point itself, the advection term contains a $u^2$ 'self-advection' part whose spurious growth rate is roughly $\text{wind speed} / \text{pixel spacing}$, so the finest scale is damped at a rate proportional to $1/\text{local spacing}$, and, where the resolution changes and stencils are lopsided, more strongly in proportion to the stencil's self-weight.
-    - Surface friction acts only below sigma = 0.7 (FRICTION_TOP), increasing linearly to the ground; above that there is none, so jets can form aloft. Its rate (physics.surface_drag; dynamics.damping_rates()): 'linear', Held and Suarez's (1994) fixed rate, 1/day at the ground over land (FRICTION_TIMESCALE) and 1/2.5 days over the sea (FRICTION_TIMESCALE_SEA), the default for a flat planet; 'mixed', the default with terrain, the bulk formula over land (a surface stress $\rho C_D \lvert v \rvert v$, $C_D = 5 \times 10^{-3}$, DRAG_COEFFICIENT_LAND, taken from the air below FRICTION_TOP in the same shape; dynamics.quadratic_drag_rate()) and the fixed rate over the sea; or 'quadratic', the bulk formula everywhere ($C_D = 1.2 \times 10^{-3}$ over the sea). See Current issues (terrain and surface drag) for why.
-    - A sponge layer damps winds above sigma = 0.2 (SPONGE_BOTTOM), increasing linearly to a 1-day timescale (SPONGE_TIMESCALE) at the top. Without it, a spurious wind grew slowly just below the rigid lid near the equator (to ~95 m/s after 80 days, and still growing). By default it damps only the waves, i.e. the departures from the average round each line of latitude (sponge = "waves" in the settings; dynamics.SPONGE_WAVES_ONLY), which keeps the jets' angular momentum. It can also damp the whole wind (sponge = "all"), as it used to; that also slows the jets, taking angular momentum out of the atmosphere, which the surface winds must then put back: in 1000-day runs at 1200 pixels the surface winds were then easterly at every latitude, and the jets half as strong. With 'waves' (the default) the zonal mean is also damped, but only a tenth as fast (dynamics.SPONGE_MEAN_FRACTION; ~10 days at the lid): undamped, the zonal-mean wind in the top layer could grow without limit where the air there cools strongly, as in a stress test on a cold Mars-like planet with terrain, where it reached 200 m/s and then ran away within half a day (the model blew up), and in Earth's winter vortex over Antarctica (~150-230 m/s). The zonal-mean momentum it takes is put back into the same column below the sponge, evenly by mass (dynamics.SPONGE_CONSERVES_MOMENTUM, since 22 Oct 2026, as Shepherd and Shaw 2004): otherwise it took ~22 Hadley units of westerly momentum out of the atmosphere, and the surface winds ran net easterly to supply it (DYNAMICS_ASSESSMENT.md).
+The pixel centres are spread evenly over the planet along a Fibonacci spiral (`fibonacci_spiral.py`). Each pixel is the area closest to its own centre, which makes a pattern of irregular cells known as a Voronoi pattern. The code uses the 'offset' form of the spiral, because the plain form leaves an irregular cluster of points at each end that made the model unstable.
 
-- Horizontal gradients
-    - Because the grid never moves, every horizontal gradient (and every interpolation between Pixels and Boundaries) is a fixed linear map. gradient_operators.py builds these as matrices once, in build_atmosphere(), and each timestep applies them to whole fields with a matrix multiplication.
-    - The default method is local RBF-FD: weights from a stencil of at least 25 nearby points, using r^3 radial basis functions plus polynomials up to cubic. Stencils are built from the grid itself: a point's immediate neighbours, then their neighbours, and so on (rather than simply the nearest points, which where the resolution changes all lie on the finer side, giving lopsided stencils that made the model unstable). The neighbours are placed on a flat map around each point that keeps their true distance and direction (azimuthal equidistant projection; a simple projection onto the tangent plane folds back on itself for stencils reaching more than 90 degrees, as they do on coarse grids, and gave 24% errors in gradients at 50 pixels). This is sparse, and gets more accurate as resolution increases. The original global linear interpolation ('global_linear') and a more accurate global cubic interpolation ('global_cubic', only practical for small grids) can be chosen with build_atmosphere(n, gradient_method=...).
+### Vertical layers
 
-- Mass, continuity and vertical velocity
-    - In advection.calculate_advection() the flow of air through every Boundary in each layer is added up for the Pixels either side, giving the layer's divergence $D$ and mass divergence $G = \nabla \cdot (p_s v) / p_s$ (the mass flux through a Boundary uses the surface pressure of the upwind Pixel, the same on both sides, so mass is conserved exactly; the mean of the two Pixels made the model unstable in very strong winds, ~100 m/s). Over terrain, what is upwinded is the surface pressure relative to the ground's own reference, times the mean of the two Pixels' reference (advection.UPWIND_RELATIVE_TO_TERRAIN, on by default): upwinding the surface pressure itself smoothed it across steep slopes, moving air uphill and driving a growing spurious motion over high ground (DYNAMICS_ASSESSMENT.md, section 16; check 43). On flat ground the two are identical.
-    - dynamics.update_sigma_dot() then applies the continuity equation layer by layer (Satoh eq. 22.2.4): the rate of change of surface pressure is minus the sum of $G$ over all layers, and sigma_dot on each interface is the running sum of $G + \partial \ln p_s / \partial t$ from the ground up. Surface pressure, sigma_dot and the $v \cdot \nabla \ln p_s$ term are therefore all exactly consistent.
-    - Hydrostatic balance (dynamics.update_geopotential()) integrates up through the interfaces, with each layer's geopotential a fraction $\alpha$ of the way through it (Simmons and Burridge, 1981).
-    - The heating/cooling of air as it is compressed/expanded ($\kappa T \omega / p$) is calculated with the winds, from the same terms as the pressure force's work on the wind, so that the heat lost is exactly the kinetic energy gained: the $R T \partial \ln p_s / \partial n$ part shared between the two Pixels of each Boundary, and the geopotential part in the form of Simmons and Burridge (1981), which matches the hydrostatic equation; see dynamics.conversion_heating. The kinetic energy removed by friction, the sponge, hyperviscosity and the upwind vertical advection of the wind also heats the air where it is lost, and the small work done by the Coriolis term is taken from the heat of the air. Total energy is then conserved to ~0.01 W/m^2, the timestep error; check 13. See HISTORY.md (10-13 October) for the designs that were tried and were unstable.
+The height of a layer is given as σ, or sigma: the pressure there as a fraction of the pressure at the ground. At the ground σ is 1, and at the top of the atmosphere it is 0. The layers therefore follow the ground: they rise over a mountain, and none of them runs into it. There is less air above a mountain, so each layer holds less of it there.
 
-- Advection
-    - Horizontal advection is calculated in advection.calculate_advection(), and vertical advection in advection.calculate_vertical_advection(); advection.apply_advection() then updates the property.
-    - Horizontal advection is calculated from the value of the property carried across each Boundary by the air, which comes from the upwind Pixel (the one the air is coming from). By default (HORIZONTAL_ADVECTION_ORDER = 2 in simulation.py) this is the upwind Pixel's value extrapolated to the Boundary using its gradient (from the RBF-FD operators), limited to lie between the values in the two Pixels so that it cannot create new maxima or minima (advection.boundary_values()). This is the horizontal equivalent of the vertical scheme below. The original first-order upwind scheme (order 1: the upwind Pixel's own value) is much more diffusive: carrying a smooth blob once around the planet at 150 pixels (check 7 in check_model.py), 16% of its peak survives with order 1 and 70% with order 2. Less smearing keeps the equator-to-pole temperature contrast sharper, so the jet streams are stronger with order 2.
-    - It is calculated in conservative flux form: each Boundary carries (flow of air) x (value carried) out of one Pixel and into the other, and likewise between layers, with exactly the continuity equation's flow of air, and the change of each Pixel's mass is allowed for, so heat is conserved exactly by the transport and a uniform temperature stays uniform (check 14). Water vapour is carried by the same code (advection.horizontal_transport() and vertical_transport()), with the same flow of air, so water is conserved exactly too. (The earlier 'rbf' wind scheme used the advective form, -v.grad(T).)
-    - Vertical advection (vertical_advection()) reconstructs the value at each interface from the layer the air is coming from, using that layer's slope limited by a van Leer limiter (a 'MUSCL' scheme). It is second-order accurate where profiles are smooth but never creates new maxima or minima (which would appear as spurious unstable layers). In single-column tests against an exact solution it was 5-10 times more accurate than first-order upwind.
-    - Edge directions are calculated in 3D and expressed in each Boundary's local east/south frame, so no special treatment is needed near the poles.
-    - The function calculate_advection() can be used to track advection of any scalar quantity - the one we are most interested in is air_temp but we can also track a tracer (for diagnostics); moisture.advect() carries the water vapour.
-    - Horizontal advection of air temperature can be switched off with ADVECT_TEMPERATURE in simulation.py (vertical advection is always applied).
+By default the 20 layers are evenly spaced in σ, so each holds the same share of the column's air. The setting `level_spacing` can also make them finer near the ground and the top, or take a list. In tests, 20 even layers suited the physics best, and 15 stretched ones were nearly as good at three-quarters of the cost ([RADIATION_ASSESSMENT.md, section 4](research/RADIATION_ASSESSMENT.md#4-the-layers)).
 
-- Convection
-    - Heating from below makes the lowest layers statically unstable (potential temperature decreasing with height). Real convection overturns this on scales much smaller than a Pixel, which a hydrostatic model cannot represent, so without a scheme the model develops grid-scale overturning cells that grow without limit (at every vertical resolution tested, and sooner with more layers).
-    - Moist convection is in moisture.py (see Water).
-    - convection.convective_adjustment() applies dry convective adjustment (Manabe and Strickler, 1964): any unstable layers are mixed to a common potential temperature, conserving their heat content. The result (the closest stable profile with the same heat content) is calculated for all columns at once from a direct formula, rather than by mixing pairs of layers one at a time. It can be switched off with CONVECTIVE_ADJUSTMENT in simulation.py.
+Temperature and horizontal wind are held at the middle of each layer. The vertical velocity is held on the interfaces between layers, and is zero at the ground and at the top. This arrangement is called a Lorenz grid (Satoh 2014, section 22.2; `grid.vertical_grid()`).
 
-- Water (moisture.py; settings [physics] moisture, evaporation, condensation, moist_convection, clouds)
-    - Water vapour is held as specific humidity (pixel_fields.humidity, kg per kg of air) in every layer, and carried by the winds in flux form with the same flow of air as the heat (see Advection), so the transport neither creates nor destroys any. The limited reconstruction keeps it from overshooting, but flux form can still leave a tiny negative humidity where the air diverges strongly (in the first weeks of a run, while the air is still very dry): that is filled from the rest of its column, or, for a column with too little, from all the air's water (moisture.fill_negative()). The water in the air is not counted in its mass (as in most simple models; it is at most a few per cent). The total water in the air changes exactly by evaporation less precipitation (check 24, to ~1e-15).
-    - The saturation humidity is from Bolton's (1980) formula for the vapour pressure over water (used below freezing too), $q_\text{sat} = 0.622 e / (p - 0.378 e)$.
-    - Water comes only from the sea (a planet with no sea stays dry, and with water on or off gives exactly the same results), and from the ground's soil water, which the rain fills.
-    - Evaporation (moisture.surface_fluxes(), called beside the sensible heat flux in thermodynamics.update_temp()): the bulk formula $E = \rho C_E \lvert \text{wind} \rvert \beta (q_\text{sat}(T_\text{ground}) - q_\text{air})$, with $\rho$ the air density and $C_E = C_H$, solved implicitly in the lowest layer's humidity. $\beta$ is 1 over the sea and ice, and over land $\min(1, W / (0.75 W_\text{max}))$, with $W$ the soil water (pixel_fields.soil_water, kg/m^2, i.e. mm) in a 'bucket' of $W_\text{max} = 150$ mm (Manabe 1969): rain fills it, evaporation empties it, and what overflows runs off (and isn't followed further; the total run off since the start, per m^2 of land, is pixel_fields.runoff_total). Over land the evaporation also passes a surface resistance (moisture.LAND_SURFACE_RESISTANCE, 100 s/m by default since 2 Nov 2026; the stomata and soil pores, as in Penman-Monteith) in series with the air's, $1 / (C_E \lvert \text{wind} \rvert)$: $E = \rho \beta (q_\text{sat} - q_\text{air}) / (1 / (C_E \lvert \text{wind} \rvert) + r_s)$, for evaporation only (dew is unchanged), and 0 gives the formula above (check 45). Optionally (moisture.SOIL_DRYNESS_RESISTANCE, 0 by default) $r_s$ rises as the soil dries, $r_s \exp(k (1 - \text{wetness}))$ (bare soil, Sellers et al. 1992; check 46); it made no difference to the score (DYNAMICS_ASSESSMENT.md, section 20). An option, off by default: moisture.RUNOFF, a share RUNOFF $\times (W / W_\text{max})^n$ ($n$ = RUNOFF_EXPONENT) of the rain on land runs off before it reaches the bucket (as in VIC; check 44); the bucket's overflow already runs off ~31% of the land's rain on Earth (Earth ~35%), so it isn't needed (DYNAMICS_ASSESSMENT.md, section 18). The soil starts dry. The ground loses the latent heat flux $L E$ ($L = 2.5 \times 10^6$ J/kg).
-    - Moist convection (moisture.convect()): the simplified Betts-Miller scheme of Frierson (2007). Air from the lowest layer is lifted: dry-adiabatically until it saturates, then keeping its moist static energy cp T + g z + L q (pseudo-adiabatic: what condenses falls out). Where it is buoyant (from the ground up to the highest layer where it is still warmer than the air), and the column has convective available potential energy, and the rising air saturates, the column is relaxed over 2 hours towards the parcel's temperature and 70% relative humidity. Two options for its trigger (October 2026, off by default; RADIATION_ASSESSMENT.md, section 5): CONVECTION_ENTRAINMENT, convection only where the rising air would stay buoyant while mixing in the air around it (dry air above chokes it), and CONVECTION_SHALLOWER, Frierson's 'shallower' shallow convection; neither improved Earth's biomes with the clouds as they are. Another option, off by default: CONVECTION_LAND_REFERENCE, over land the reference humidity is taken at a temperature between the parcel's (0) and the air's own (1), so that the day's heated land rains sooner (check 48; DYNAMICS_ASSESSMENT.md, section 24). And CONVECTION_DOWNDRAUGHT, off by default: below cloud base the air is relaxed part of the way towards that of convective downdraughts, air from the layer of least moist static energy sinking with rain evaporating into it (check 49; DYNAMICS_ASSESSMENT.md, section 25). If that would both dry and warm the column ('deep' convection), the reference temperature is shifted by the same amount in every layer so that the heat released is exactly the latent heat of the water that rains out (cp T + L q is conserved; check 21); otherwise ('shallow' convection) both profiles are shifted so that the column neither gains nor loses heat or water, and it only redistributes them.
-    - Convective momentum transport (moisture.convective_momentum_transport(); [physics] convective_momentum_transport, on by default since 9 Dec 2026): where deep convection rains, the wind is relaxed toward its mean over the layers the convection spans, over CMT_TIMESCALE (12 h), keeping the column's momentum and returning the kinetic energy lost as heat. On an aquaplanet it removes the tropical superrotation and gives poleward eddy momentum flux and dry subtropics; on Earth it cuts the excess tropical rain (DYNAMICS_ASSESSMENT.md, section 41).
-    - Large-scale condensation (moisture.condense()): air holding more vapour than it can (in any layer) condenses the excess, warming by its latent heat (found by Newton's method, as the warming lets it hold a little more), and the water rains out at once. Snow is treated as rain.
-    - Rain evaporating as it falls (moisture.evaporate_rain(), after convection and condensation): in each layer below those it formed in, the rain arriving from above loses the share RAIN_EVAPORATION $\times (1 - \text{RH}) \Delta\sigma / \sqrt{\text{rain in mm/day}}$, at most what saturates the layer, cooling and moistening it (water and moist enthalpy are conserved; check 36); the convective rain is reduced in proportion. RAIN_EVAPORATION is 4 by default since 4 Nov 2026 (0: all the rain reaches the ground). On Earth it dries the Sahara, whose light rain falls through dry air, and leaves heavy tropical rain almost unchanged (DYNAMICS_ASSESSMENT.md, section 21).
-    - Moist convection and condensation are done after the surface pressure is updated for the timestep, so that the rain takes exactly the water lost from the air. The rain (pixel_fields.precipitation, kg m^-2 s^-1, i.e. mm/s; and its part from convection, convective_precipitation) is also added up since the start of the run (precipitation_total, mm), so that totals between two saved states are exact.
-    - Clouds (moisture.update_clouds()): each layer's cloud fraction is $((\text{RH} - 0.8) / 0.2)^2$ above 80% relative humidity (CLOUD_RH; none above sigma 0.1), and moist convection adds cloud covering $0.245 + 0.125 \ln(\text{rain in mm/day})$ of the column (Slingo 1987; at most 0.8). Layers of cloud next to each other overlap as much as they can, separate ones at random ('maximum-random overlap', check 22). The clouds reflect CLOUD_ALBEDO (0.47) of the sunlight falling on them; the sunlight absorbed by the ground is $S (1 - C a_c)(1 - a_s) / (1 - a_s C a_c)$, with $C$ the cloud cover, $a_c$ the clouds' albedo and $a_s$ the ground's (light reflected back and forth between the two). They have no effect on the longwave radiation with one longwave band (the greenhouse effect is tuned to include theirs). Options, off: `claude_constants.CLOUD_LONGWAVE_DEPTH` gives the clouds a longwave optical depth, and `CLOUD_LONGWAVE_HIGHEST_SIGMA` limits it to the clouds above that sigma (check 51). With 0.47, Earth's planetary albedo is 0.291 (measured from space: 0.29-0.30) with ~61% of the sky clouded (~67% measured); 0.3, calibrated before the newer physics, had drifted to 0.24 (DYNAMICS_ASSESSMENT.md). Over the sea under a strong inversion there is also stratocumulus (moisture.STRATOCUMULUS: Klein and Hartmann's 1993 fit to the lower troposphere's stability; check 34), and 5% of the sunlight is absorbed in the stratosphere (moisture.OZONE_ABSORPTION).
-    - With moisture off (or a planet with no sea) none of this happens, and the model is the dry model exactly: humidity, rain and clouds stay zero, and the albedo is planet.albedo. Each process can also be switched off on its own (e.g. evaporation off: no water ever enters the air; condensation and convection off: the vapour builds up with no rain; clouds off: planet.albedo is used, as without water).
-    - Cost: see MOISTURE_ASSESSMENT.md (~25% more per timestep at 1200 pixels).
+### Wind on the boundaries
 
-- Timestep
-    - The model steps forward explicitly, so the timestep must be short enough that fast pressure waves cross less than about one pixel per step. Stress tests on uniform and variable-resolution grids found the longest stable timestep to be 2.2-2.5 seconds per km of the closest distance between two pixel centres. build_atmosphere() works out a recommended maximum (2 s per km, stored as atmosphere.max_timestep), and each grid uses DT (17 minutes, in claude_constants.py) or, if that is too long for the grid, the longest whole number of minutes below its maximum (stored as atmosphere.dt, and used by all the physics). E.g. 150 pixels (closest centres 1619 km): 1020 s (stable up to at least 3570 s, unstable at 4080 s); 2400 pixels (404 km): 780 s (stable at 680 s, unstable at 1020 s). A different timestep can be given with build_atmosphere(n, dt=...) or in the settings file. If the timestep is too long the surface pressure oscillates with growing amplitude and the model stops with an error explaining this.
-    - Apart from this limit, results hardly depend on DT: 80-day runs with DT from 255 s to 3570 s gave the same climate to within 0.1 K.
+The horizontal wind is held at the midpoint between each pair of neighbouring pixels, because wind is what carries air from one to the other. `wind_u` is the wind towards the east, and `wind_v` the wind towards the south.
 
-## Saving, loading and changing resolution
+The vertical velocity in the equations is $\dot\sigma$, the rate of change of σ (`sigma_dot` in the code). The upward velocity in m/s, `wind_w`, is only for plotting: it is estimated from the overturning circulation averaged around each line of latitude, so it is the same at every longitude.
 
-- saving.save_state(path, atmosphere, time, sun_lon) saves every variable of every pixel and boundary, the model time, and how the grid was made, in one compressed numpy file (.npz). Since October 2026 it also saves where the boundaries are and the sigma of each layer (grid/boundary_colatitude, boundary_longitude, levels), which loading doesn't need, so that other programs (the visualiser) can use a state without the model. saving.load_state(path) rebuilds exactly the same grid and fills it in: a run saved, loaded and carried on gives exactly the same results as one that wasn't interrupted. The file can also be read without the model (np.load), e.g. for analysis.
-- regrid.change_resolution(atmosphere, n_points, n_levels) moves a model state onto a different grid: each variable is interpolated from the old pixel (or boundary) positions to the new ones (thin plate spline radial basis functions, from the 30 nearest points), the wind as a 3D vector, and, if the number of layers changes, in the vertical (linearly in ln(sigma), roughly height); the surface pressure is then scaled so that the total mass of the atmosphere is unchanged, and any unstable layers are mixed (convective adjustment). A little random noise (spin_up.seed_noise in the settings, 0.1 K by default) is added to the temperature, to start off mid-latitude weather systems, which a smooth low-resolution state does not contain.
-- This allows a cheap 'spin-up': the [spin_up] settings run the model on a cheaper grid first, while the climate settles, then switch to the full grid. A run can also carry on from a saved state (run.start_from), on the same grid or (if [grid] is different) on a new one.
+### Regions of finer detail
 
-## Currently missing features that would be essential to add in the future
-- The greenhouse effect is split into the well-mixed gases and water vapour ("computed", October 2026; the default since 18 Nov 2026, following each column's own water, averaged over a year), but it is grey: a dry column's downward longwave falls far more than Earth's as it dries (no saturated bands), so a bright, dry desert can't be both an energy sink and hot at the ground (DYNAMICS_ASSESSMENT.md, section 32), and clouds hold in no heat. A radiation scheme with more than one band (the window, water vapour's bands, CO2's), and the clouds' longwave effect, are the next steps; and ozone's absorption of sunlight high up, for a stratosphere that warms with height.
+Extra pixels can be added where more detail is wanted, for example with `build_atmosphere(n, extra_points=...)` or around steep terrain (see [Terrain](#terrain)). The grid is then smoothed so that pixel size changes gradually: 20 passes of Lloyd's algorithm move each centre to the middle of its own cell (`grid.smooth_points()`). Without this, the pixels at the edge of a finer region can be 8 times larger than their neighbours, which makes the numerics inaccurate and, in long runs, unstable.
 
-## Current issues
-- Terrain and surface drag: with Held and Suarez's fixed-rate friction, the cold air flowing down the Antarctic ice sheet in winter (a 'katabatic' wind) reached ~100 m/s near the ground (observed: 20-30 m/s at most); three ways of reducing the pressure force's error over slopes made little difference. The bulk formula for the surface drag (drag ~ $\lvert v \rvert v$) over land (physics.surface_drag "mixed", the default with terrain) brings it to a mean of 16 m/s and a largest of 66 m/s (averaged over 50 days of southern winter at 1200 pixels): still on the strong side. The bulk formula everywhere ("quadratic") does better there (largest 44 m/s), but over the sea it damps the passing weather systems too, and the mid-latitude surface westerlies fell to ~3 m/s (observed ~7). The drag coefficient doesn't yet depend on the stability of the air, as it does on Earth (much less drag under a strong inversion); and the model has no mixing of momentum within the boundary layer, so the drag is spread over its lowest 30% in a fixed shape. Near the model top over Antarctica, the winter vortex is also too strong (up to ~180 m/s).
-- Angular momentum: the wind scheme creates a little angular momentum that the equations say should not exist: in a balanced climate at 150 pixels, ~0.015 m/s per day on average (as a uniform eastward acceleration of the whole atmosphere; from -0.002 to -0.030 over 30 days, varying with the weather); check 12 measures it. It comes from the advection of the wind by itself (TRiSK's vorticity term); the Coriolis force and the pressure force are close to exact. To balance it, the surface winds need only be ~0.1-0.2 m/s more easterly on average (surface friction acts on ~15% of the atmosphere's mass at up to 1/day), which is small. (The earlier 'rbf' scheme created ~0.1 m/s per day, mostly from its Coriolis term.) See HISTORY.md (8-9 October); NEXT_STEPS.md section 3 for what remains.
-- Resolution and mid-latitude weather: vigorous baroclinic eddies (mid-latitude weather systems) form from about day 40 at 1200-2400 pixels (~650-460 km spacing), with local winds of 30-40 m/s and a strong poleward eddy heat flux. At coarser resolution they form later and stay weaker (day ~60-70 at 600 pixels, ~110 at 300, ~200 at 150).
-- Grids with a refined region (build_atmosphere(n, extra_points=...)) are smoothed so that the change in pixel size is gradual; the region at full resolution is then smaller than the cap the extra points are put in (ask for a cap ~5 degrees larger). Refined regions can't yet be set up from a settings file.
-- Southern surface winds on Earth with terrain: averaged over days 690-780 of a 2000-pixel run (southern late summer to autumn), the zonal-mean surface wind is easterly at 40-50 S (-7 m/s; Earth ~+7) and westerly at 10-30 S (+3 to +5; Earth's trade winds ~-6), and the upper southern jet sits at ~75 S (Earth ~50 S); without the mountains (seas only) the pattern was Earth-like (+5 to +7 at 40-60 S, trades -16 to -20). Probably the too-warm seas put the strongest temperature contrast, and so the weather systems that drive the surface westerlies, on the edge of the cold Antarctic ice sheet; the surface drag over land may contribute. Not yet investigated.
-- Earth with water (October 2026; see MOISTURE_ASSESSMENT.md): evaporation fixes the dry model's far too warm seas (tropical sea surface 27 C, against 45 C dry and ~27-28 C on Earth), but with the greenhouse settings calibrated for the dry model (6 and 1.5) the planet is ~4 K too cold (moist convection carries heat up to where it escapes to space more easily; with 7 and 2.5 its temperature is right, and the temperature errors at 118 places fall by a quarter), the rain is ~60% too heavy (4.4 mm/day, Earth ~2.7: all the sunlight reaches the ground, which has more heat to lose by evaporation than on Earth), and the subtropics are too wet (only the Sahara is clearly a desert). Western Europe is still far too cold, and the mid-latitude surface westerlies still missing.
-- The sun moved the wrong way until October 2026: eastward across the sky, while the planet's rotation (the Coriolis force) is eastward, as Earth's, so each place's day ran backwards relative to its rotation (simulation.iterate_time; now westward). Climates hardly changed (RADIATION_ASSESSMENT.md); the daily cycle of the air nearly doubled (still small).
-- The ground and the air near it (October 2026): the land's ground is two layers (claude_constants.GROUND_LAYERS: a thin layer that warms and cools each day over a deep one, 'force-restore', Deardorff 1978), so the ground's daily cycle is ~10-15 C rather than ~6; the air 2 m above the ground is diagnosed by Monin-Obukhov similarity between the ground and the lowest layer (pixel air_temp_2m, which the climate tool compares with weather stations); the exchange of heat with the ground depending on how stable the air is is an option, off (SURFACE_STABILITY: it worsened the seasons over land); and a boundary layer is on by default (boundary_layer.py, [physics] boundary_layer: K-profile mixing of heat, water and wind, as Frierson et al. 2006, with the ground's drag on the lowest layer only; see SURFACE_PRESSURE_OPTIONS.md). The 2 m air's daily cycle is now ~4 C over land (Earth ~10).
-- The ground is warmer than the lowest layer of air (whose midpoint is ~200-400 m up) by ~8.5 K on average with water (14 K in a dry run; on Earth the ground and the air at 2 m differ by ~1-2 K), and the air has almost no daily cycle (~2 K inland, against 8-15 K on Earth): the lowest layer is thick, and there is no boundary-layer scheme to mix the heat of the ground through it.
-- The ground heat capacity (GROUND_HEAT_CAPACITY in claude_constants.py) is 1E6 J m^-2 K^-1, typical of land, giving a daily swing in ground temperature of ~10 K in the tropics. (It was 1E5 while the dynamics were being debugged: the resulting ~60 K daily swings were a useful stress test.)
-- The timestep must be shorter as resolution increases (see Timestep above; it is now chosen automatically), which makes high resolution expensive; a semi-implicit treatment of the fast pressure waves would remove this limit.
-- The largest single cost of each timestep at 1200+ pixels is the implicit hyperviscosity step in dynamics.update_winds(), a sparse direct (LU) solve, shared between processor cores (parallel.py). Typical times per step, 20 layers, 6 cores, dry / with water: 6 / 13 ms at 150 pixels, 50 / 67 ms at 1200, 142 / 177 ms at 2400 (see PERFORMANCE.md).
-- There is still some code commented out, mainly in claude_plotting.py, which represents older versions of the plots or options which are currently inactive. It would be desirable to tidy up the code such that only 'active' lines are present.
+The gradual change uses up some of the extra pixels, so the region at full detail is smaller than the one you asked for, by about 5 degrees in radius. An evenly spread grid needs no smoothing.
+
+### Gradients
+
+Because the grid never moves, each horizontal gradient and each interpolation is the same fixed sum of nearby values. `gradient_operators.py` works these out once, as matrices, and each timestep applies them with one multiplication.
+
+The method is called local RBF-FD. The weights come from at least 25 nearby points, using r³ radial basis functions and polynomials up to cubic. The points are chosen by following neighbours outward rather than by distance, because where resolution changes, the nearest points all lie on the finer side and make the model unstable. They are placed on a flat map that keeps each one's true distance and direction. The original global interpolation (`global_linear`) and a more accurate one for small grids (`global_cubic`) are available through `build_atmosphere(n, gradient_method=...)`.
+
+## Sunlight and heat
+
+The temperature equation is in `thermodynamics.update_temp()`. The grey radiation scheme is based on [Frierson, Held and Zurita-Gotor (2006)](https://www.gfdl.noaa.gov/bibliography/related_files/dmwf0601.pdf), with changes.
+
+### Sunlight
+
+The sun is overhead at a latitude that moves between +`axial_tilt` and −`axial_tilt` over the year (23.5 degrees by default), which gives the seasons. A run starts at the northern spring equinox. Sunlight arriving at a place is `star_brightness` × the cosine of the sun's angle from overhead, and zero at night. The planet turns eastward as Earth does, so the sun crosses the sky westward; `spin = "retrograde"` reverses both.
+
+On its way down, the sunlight meets:
+
+- **the high atmosphere,** which absorbs 5% of it, as ozone does on Earth (`moisture.OZONE_ABSORPTION`);
+- **water vapour,** which absorbs a share that depends on the water in the sun's slanting path (Lacis and Hansen 1974), about 15% in the moist tropics. It warms each layer in proportion to its water;
+- **clouds,** which reflect 47% of the light that falls on them;
+- **the surface,** which reflects its albedo: 13% for ground and sea, and more for ice and snow.
+
+The first two need a planet with water and `vapour_absorbs_sunlight` on; the third needs clouds too. Without clouds, a single planet-wide `albedo` (0.3) stands for clouds and ground together.
+
+### Heat radiated to space
+
+Air and ground give off heat as infrared, or longwave, radiation. Each layer lets through a fraction exp(−optical depth) of the radiation that enters it, absorbs the rest, and radiates as a black body in proportion. The fluxes are worked out on the interfaces between layers, and each layer is warmed or cooled by the difference between what enters and what leaves. The scheme treats all infrared wavelengths alike, which is what 'grey' means.
+
+### The greenhouse effect
+
+By default (`greenhouse = "computed"`), the optical depth comes from the gases in the air, so it needs no calibration for each planet:
+
+- **Well-mixed gases,** such as carbon dioxide, count the same everywhere, spread evenly through the air (after Byrne and O'Gorman 2013). The setting `greenhouse_gases` is their amount as a multiple of Earth's. An extra 0.06 has about the effect of doubling Earth's carbon dioxide. The default, 1.06, is a calibration: it gives the model Earth's temperature with snow and convective momentum transport on.
+- **Water vapour** counts by the water in each pixel's own column, averaged over a year, and mostly low down. A moist column holds in more heat; a dry desert column lets more escape.
+
+A planet with no water has only the first part, and is much colder.
+
+With `greenhouse = "fixed"`, you set the optical depth yourself: `greenhouse_equator` and `greenhouse_poles`, with a smooth change (sin² of latitude) in between. Earth with water needs about 7.5 and 1.9. A dry planet is Earth-like with 6 and 1.5; adding 1 to both warms the surface by about 7 K. Depth falls with height as a mix of σ and σ⁴, one-tenth of it linear. Without that linear part the stratosphere is almost transparent and takes decades to settle.
+
+Pressure matters too. Thicker air holds more of the absorbing gases, and each absorbs more at higher pressure, so the fixed depths and the well-mixed gases are scaled by the square of the surface pressure compared with Earth's. For water vapour, whose amount is already counted, only the second effect is added.
+
+Clouds have no effect on longwave radiation by default; the calibrated greenhouse effect stands in for theirs. Radiation in two or more bands exists as an option in the code ([DYNAMICS_ASSESSMENT.md, sections 12 and 13](research/DYNAMICS_ASSESSMENT.md#12-non-grey-longwave-radiation-in-bands-23-oct)).
+
+### Heat from the ground to the air
+
+Warm ground heats the lowest layer of air by:
+
+```math
+H = \rho \, c_p \, C_H \, V \, (T_\text{ground} - T_\text{air})
+```
+
+Here $\rho$ is the density of the air, $c_p$ its heat capacity and $V$ the wind speed. $C_H$ is `SURFACE_HEAT_TRANSFER_COEFF`, 0.001. The wind counts as at least 1 m/s. The equation is solved implicitly, so it is stable for any timestep.
+
+### Land, sea and their heat
+
+Land warms and cools quickly, the sea slowly:
+
+- **Land** has two layers of ground: a thin one that follows the day, over a deep one that keeps the longer average (Deardorff 1978). Its surface swings by roughly 10-15 K a day.
+- **The sea** is a 50 m deep layer of still water, which takes about a year to follow a change. During the spin-up it is a tenth as deep, so that it settles in weeks rather than years.
+
+A coastal pixel has a share of each. The temperature 2 m above the ground, where weather stations measure, is worked out from the ground and the lowest layer (Monin-Obukhov similarity).
+
+### Checking a planet's energy
+
+Once a climate has settled, `thermodynamics.energy_budget(atmosphere)` gives the sunlight absorbed, the heat sent to space and the mean temperatures. The first two should be close to equal.
+
+## The wind
+
+`dynamics.update_winds()` steps the wind forward with the momentum equation (Satoh 2014, equation 3.3.54).
+
+### What pushes the air
+
+The scheme is called TRiSK (Thuburn et al. 2009; Ringler et al. 2010), and the MPAS model uses it on the same kind of grid. Only the wind *across* each boundary, $u$, is stepped forward, since that is what carries air between pixels:
+
+```math
+\begin{split}
+\frac{\partial u}{\partial t} = {} & (\zeta + f) \, u^\perp - \frac{\partial (K + \Phi)}{\partial n} \\
+& - R T \, \frac{\partial \ln p_s}{\partial n} - \dot\sigma \, \frac{\partial u}{\partial \sigma} - \text{friction}
+\end{split}
+```
+
+| Term | Meaning |
+|---|---|
+| $(\zeta + f) u^\perp$ | the turning of the wind: $f$ by the planet's rotation (the Coriolis effect), $\zeta$ by the wind's own spin; $u^\perp$ is the wind along the boundary |
+| $\partial (K + \Phi) / \partial n$ | the change from one pixel to the other of kinetic energy $K$ and geopotential $\Phi$ (gravity × height) |
+| $R T \partial \ln p_s / \partial n$ | the push from differences in surface pressure $p_s$ |
+| $\dot\sigma \partial u / \partial \sigma$ | wind carried up or down from other layers |
+
+Every horizontal term is a difference between two neighbouring pixels or corners. The spin $\zeta$ is measured exactly at each corner of the grid, as the circulation around it.
+
+### Turning without gaining speed
+
+The Coriolis effect turns the wind but must not speed it up. The wind along each boundary is rebuilt from the flow across its neighbours with weights chosen so that this force does no work, and so that a wind in balance with the pressure stays balanced. The force uses the average of the wind before and after the step (the Crank-Nicolson method, solved with three passes). The full wind used for plots and for heat from the ground is rebuilt with the same weights, to about 2% at 1,200 pixels.
+
+### Very short boundaries
+
+Where four pixels almost meet, a boundary can be a thousandth of the usual length. Almost no air crosses it, so no pressure holds its wind back, and it could drift to about 90 m/s. Boundaries shorter than 1% of the distance between their pixels' centres are therefore left out, and their two corners merged (`trisk.MERGE_BOUNDARIES`). Merging more than that made the pressure force create spin of its own.
+
+### Smoothing the smallest scales
+
+Motion piles up at the smallest scale the grid can hold, as noise. Hyperviscosity removes it: a smoothing (∇⁴) that acts strongly on the finest scale and hardly at all on larger ones (`trisk.build_hyperviscosity()`). It damps the finest scale over 3 days where pixels are 1,850 km apart, and faster in proportion where they are closer.
+
+Left as it is, this smoothing would also slow the rotation of the whole atmosphere, and with it the planet's total angular momentum. The smoothing is shifted, as in spectral models, to leave that rotation alone (`trisk.HYPERVISCOSITY_KEEPS_ROTATION`).
+
+### Friction and the boundary layer
+
+The ground slows the air with a drag proportional to the square of the wind speed, and stronger over land than over the smoother sea (coefficients 0.0025 and 0.0012). It acts on the lowest layer.
+
+The boundary layer scheme (`boundary_layer.py`) then mixes heat, water and wind through the lowest kilometre or two, as turbulence does (Frierson et al. 2006). The mixing reaches higher by day, when the ground is warm, and is weak on still nights.
+
+With `boundary_layer = false`, there is no such mixing, and friction instead acts on all the air below σ = 0.7, weakening with height. The setting `surface_drag` then chooses its form: `"linear"`, the fixed rates of the Held and Suarez (1994) benchmark; `"quadratic"`, the square law; or `"mixed"`, the square law over land only.
+
+### The sponge layer
+
+The model has a lid at the top of the atmosphere, and without help spurious winds grow beneath it. A sponge layer damps the wind above σ = 0.2, more strongly towards the lid.
+
+By default (`sponge = "waves"`), it damps mostly the departures from the average around each line of latitude, over 1 day at the lid. The average itself is damped a tenth as fast: without any damping it could run away over a cold pole. The momentum this takes out is put back lower in the same column (after Shepherd and Shaw 2004), because otherwise the surface winds would have to supply it. `sponge = "all"` damps the whole wind, which halves the jets.
+
+## Air, pressure and energy
+
+### Mass is conserved
+
+The flow of air through each boundary leaves one pixel and enters the other, so none is lost. Adding up the flow into a column gives the change of its surface pressure. Adding it up layer by layer from the ground gives the vertical velocity (Satoh 2014, equation 22.2.4; `dynamics.update_sigma_dot()`).
+
+The flow uses the surface pressure of the pixel the air comes from ('upwind'), because the average of the two made the model unstable in very strong winds. Over terrain, only the departure from the pressure expected at that height is treated this way. Otherwise the scheme would smooth pressure across steep slopes and push air uphill ([DYNAMICS_ASSESSMENT.md, section 16](research/DYNAMICS_ASSESSMENT.md#16-a-numerical-instability-over-steep-terrain-and-its-fix-27-oct)).
+
+### Weight and height
+
+Each layer rests on the ones below it (hydrostatic balance). Adding up the layers' thicknesses from the ground gives the height of each, in the form of Simmons and Burridge (1981; `dynamics.update_geopotential()`).
+
+### Energy is conserved
+
+Air warms when it is compressed and cools when it expands. The model works this out from the same terms that push the wind, so the heat lost is exactly the kinetic energy gained (`dynamics.conversion_heating()`). Kinetic energy removed by friction, smoothing and the sponge returns as heat where it was lost. In all, energy is conserved to about 0.01 W/m² (check 13). [HISTORY.md](research/HISTORY.md#10-13-october-radiation-resolution-energy-and-seasons) describes the designs that were tried and were unstable.
+
+### How much air a planet has
+
+`surface_pressure` is the pressure at sea level: 1,013 hPa for Earth. Together with gravity it sets how thick the atmosphere is. Because the layers are fractions of the surface pressure, they follow the atmosphere whatever its depth. With Earth's gravity the middle of the top layer is about 25 km up; with ten times Earth's gravity, about 2.6 km.
+
+Pressure matters for climate too. In tests with Earth's sunlight, the average ground temperature rose from about 247 K at 10 hPa, where there is almost no greenhouse effect, to about 302 K at 1,013 hPa and 344 K at 2,026 hPa. (These tests used the fixed greenhouse effect, scaled for pressure.)
+
+### Setting up another planet
+
+You can build a planet from its physical properties. Star brightness falls with the square of the distance from the star: twice as far means a quarter of the light. A dry desert world has little water vapour, so a weak and even greenhouse effect, which `greenhouse = "computed"` works out by itself. Mars has a pressure near 6 hPa and Titan near 1,470.
+
+## Carrying heat and water
+
+The wind carries temperature and humidity along (advection). `advection.py` does this for any quantity.
+
+### From pixel to pixel
+
+The air crossing a boundary brings the value of the pixel it comes from, extended to the boundary along that pixel's gradient. It is limited to lie between the two pixels' values, so that it can't create new highs or lows (`advection.boundary_values()`).
+
+This second-order scheme blurs much less than taking the pixel's plain value. When a smooth blob is carried once around the planet at 150 pixels, 70% of its peak survives, against 16% with the simple scheme (check 7). Less blurring keeps the contrast between equator and poles sharper, so the jet streams are stronger. `horizontal_advection_order = 1` selects the simple one.
+
+### From layer to layer
+
+Vertical transport works the same way, with a van Leer limiter on the slope (a 'MUSCL' scheme). In tests on a single column it was 5 to 10 times more accurate than the simple scheme.
+
+### Nothing gained or lost
+
+What leaves one pixel enters another, using exactly the same flow of air as the mass equation. Transport therefore conserves heat and water, and a uniform temperature stays uniform (check 14). Directions are worked out in three dimensions, so the poles need no special treatment.
+
+`advect_temperature = false` stops the wind carrying heat sideways, to show what that does.
+
+## Rising air
+
+### Dry convection
+
+When the ground heats the lowest air enough, warm air lies under colder air and overturns. In nature this happens on scales much smaller than a pixel, so the model can't show it directly. Without a scheme for it, it develops cells of rising air that grow without limit.
+
+`convection.convective_adjustment()` mixes any unstable layers to one potential temperature, keeping their heat (Manabe and Strickler 1964). It finds the result for all columns at once from a formula. `convective_adjustment = false` switches it off.
+
+### Moist convection
+
+Damp air has fuel of its own: when its water condenses, it warms, and keeps rising. This is how thunderstorms work, and `moisture.convect()` uses the simplified Betts-Miller scheme of Frierson (2007).
+
+1. Air from the lowest layer is lifted. It cools as dry air does until it is saturated, then more slowly as its water condenses and falls out.
+2. If the lifted air would be warmer than its surroundings, and so has energy to rise, the column convects.
+3. The column moves towards the lifted air's temperature and 70% relative humidity, over 2 hours.
+
+If this would both dry and warm the column, it is deep convection, and it rains. The temperatures are shifted so that the heat released matches the water that rains out (check 21). Otherwise it is shallow: heat and water move within the column, and no rain falls.
+
+Several other ways of triggering and shaping convection exist as options in `moisture.py`, all off. None made Earth's climates better overall ([RADIATION_ASSESSMENT.md, section 5](research/RADIATION_ASSESSMENT.md#5-the-subtropics-rain-and-the-convection-trigger); [DYNAMICS_ASSESSMENT.md, sections 24](research/DYNAMICS_ASSESSMENT.md#24-the-convections-parameters-a-sweep-at-2400-pixels-5-6-nov) and [25](research/DYNAMICS_ASSESSMENT.md#25-downdraughts-the-sub-cloud-layers-and-the-lands-daily-cycle-6-7-nov)).
+
+### Convection mixes the wind
+
+Rising air also takes its momentum with it. Where deep convection rains, the wind moves towards its average over the layers involved, over 12 hours (`convective_momentum_transport`). The column keeps its momentum, and the kinetic energy lost becomes heat. On Earth this reduces the excess rain in the tropics ([DYNAMICS_ASSESSMENT.md, section 41](research/DYNAMICS_ASSESSMENT.md#41-the-weak-trade-winds-convective-momentum-transport-and-snow-on-land-4-7-dec)).
+
+## Water
+
+Water vapour is held as specific humidity, in kg per kg of air. It comes only from the sea and from ground that rain has wetted, so a planet without seas stays dry. In that case, or with `moisture = false`, the model is exactly the dry model.
+
+The water in the air changes only by evaporation and rain (check 24). Its weight is not counted in the mass of the air. Now and then transport leaves a tiny negative humidity in very dry air; the shortfall is taken from the rest of the column, or if need be from all the air.
+
+### Evaporation
+
+Water evaporates from sea, ice and wet ground (`moisture.surface_fluxes()`):
+
+```math
+E = \rho \, C_E \, V \, \beta \, (q_\text{ground} - q_\text{air})
+```
+
+Here $q_\text{air}$ is the humidity of the air, and $q_\text{ground}$ the saturation humidity at the ground's temperature: the most that air that warm can hold. $C_E$ equals $C_H$, and $\rho$ and $V$ are as for [heat](#heat-from-the-ground-to-the-air). Saturation humidity comes from the formula of Bolton (1980), and the ground loses the heat that evaporation takes (2.5 million J per kg). $\beta$ is 1 over sea and ice, and over land depends on the soil.
+
+### Soil
+
+The soil is a 'bucket' holding at most 150 mm of water (Manabe 1969). Rain fills it, evaporation empties it, and the overflow runs off and is not followed further. $\beta$ rises with the water in the bucket and reaches 1 when it is three-quarters full.
+
+On land, plants and soil also hold water back. A surface resistance of 100 s/m, in series with the air's own, stands for this (`moisture.LAND_SURFACE_RESISTANCE`). The soil starts dry.
+
+### Rain
+
+Air that holds more vapour than it can condenses the excess, which warms it, and the water falls at once (`moisture.condense()`).
+
+Rain partly evaporates on its way down, more in dry air and proportionally more when it is light (`moisture.RAIN_EVAPORATION`). On Earth this dries the Sahara and leaves heavy tropical rain almost unchanged.
+
+The saved states hold both the current rain and the total since the start of the run, so the rain between two states is exact.
+
+### Clouds
+
+A layer is partly cloudy above 80% relative humidity and fully cloudy at 100%. Rain from convection adds cloud (Slingo 1987), and so does a strong temperature inversion over the sea, as with the low cloud off California (Klein and Hartmann 1993). Neighbouring cloudy layers overlap as much as they can, separate ones at random (`moisture.update_clouds()`).
+
+Clouds reflect sunlight, some of which bounces between cloud and ground. The ground absorbs `S (1 − C a_c)(1 − a_s) / (1 − a_s C a_c)`, where `S` is the sunlight reaching the clouds, `C` the cloud cover, and `a_c` and `a_s` the albedos of cloud and surface. When this was calibrated, Earth's overall albedo came out at 0.291 (measured: 0.29-0.30) with about 61% of the sky cloudy (measured: about 67%).
+
+## Ice, snow and the ocean
+
+### Sea ice
+
+Sea water cooled to 271 K begins to freeze (`land_sea_processes.py`). Freezing releases heat, so the ice thickens over weeks, and it covers a pixel's sea fully once it is half a metre thick. Heat from the water below leaks up through it. Ice reflects 60% of the light and cuts the air off from the sea, so its surface can get much colder than open water. When warmed to 273 K, it melts.
+
+`sea_ice_thermodynamics = false` selects a cruder form, in which a pixel's sea freezes or thaws all at once.
+
+### Snow on land
+
+Where the air 2 m above land is below freezing, rain and snowfall stay as snow, up to 2,000 mm of water (`snow.py`). Snow brightens the ground, fully from 20 mm: to an albedo of 0.65 in the open, but only 0.35 under forest, taken to grow where the warmest month is above 10 °C. It darkens as it nears melting. When it melts, it takes heat from the ground and wets the soil. Without snow, the model gave Earth's ice sheets a tundra climate ([DYNAMICS_ASSESSMENT.md, sections 41](research/DYNAMICS_ASSESSMENT.md#41-the-weak-trade-winds-convective-momentum-transport-and-snow-on-land-4-7-dec) and [42](research/DYNAMICS_ASSESSMENT.md#42-the-proposed-default-at-1200-2400-and-4800-pixels-7-9-dec-adopted)).
+
+An option makes dry soil brighter as well (`land_sea_processes.DRY_LAND_ALBEDO`, off).
+
+### The ocean
+
+By default the sea stores heat but doesn't move it. Two options do:
+
+- **`ocean_transport`** spreads heat through the surface water and lets the wind push it, with cold water welling up where it parts (`ocean.py`).
+- **`ocean_overturning`** lets water sink where the sea is coldest and rise where it is warm, which carries heat to the cold seas (`overturning.py`). `"latitudes"` suits an Earth-like planet; `"coldest"` suits any, including one that always shows its star the same face.
+
+Both are off because Earth's climates came out no better with them, or needed a different greenhouse setting.
+
+## Terrain
+
+Terrain comes from a height map (`terrain.py`; see [Mountains and seas](GETTING_STARTED.md#mountains-and-seas)).
+
+### From picture to pixels
+
+Each pixel gets the average height over its area, so the planet's average height is kept. Its share of land comes from the land map, or from which ground lies below height 0.
+
+Features too small for the grid are then smoothed away. The default `smoothing` removes about 90% of a feature two pixels wide and 1% of one ten pixels wide. Broad plateaus such as Tibet keep their height; narrow ranges such as the Andes come out lower.
+
+### Extra pixels on steep ground
+
+`extra_points` places more pixels where the terrain is steepest. The error in representing terrain is the spread of heights within a pixel, and it is smallest when the density of pixels follows the slope. On Earth, 10,000 pixels plus 2,000 extra ones represent the terrain as well as 20,000 even ones, for about 85% of the cost. The smallest pixels set the timestep, so the run is slower everywhere.
+
+### Air over mountains
+
+The air starts at rest, with pressure falling with height as it should, so that nothing moves without a reason.
+
+On sloping layers, the pressure force is a small difference between two large numbers, and a small error in it drives false winds. The model subtracts the error the force would have for still air at the planet's average temperature (Gary 1973; `dynamics.reference_pressure_force()`), and only departures from that state then give any error. In a test over a 5 km mountain two pixels wide, this cut the false wind after 10 days from 30 to 2.2 m/s. Total energy, now including the air's height over the ground, is still conserved (check 16).
+
+Thinner air over high ground also has a weaker greenhouse effect, scaled by each pixel's own pressure.
+
+## The timestep
+
+A pressure wave must not cross more than about one pixel per step, or errors grow: the surface pressure swings ever wider, and the model stops with a message that says so (a blow-up). In tests the limit was 2.2-2.5 seconds per kilometre between the two closest pixel centres.
+
+The model picks 2 seconds per kilometre, and never more than 17 minutes. Grids of 150 pixels use the full 17 minutes; at 2,400 pixels, where the closest centres are 404 km apart, the limit is about 13 minutes. Below the limit, the length hardly matters: runs with steps from 255 to 3,570 seconds had the same climate to within 0.1 K.
+
+## Moving to a finer grid
+
+A climate takes months to settle, and coarse grids are much quicker, so a run can start on a coarse one and move over (`regrid.change_resolution()`). Each variable is interpolated from the old positions to the new, the terrain is read again for the new pixels, and the total mass of air is kept. A little random noise (0.1 K) is added to set off weather systems, which a smooth, coarse state doesn't contain.
+
+## What the model can't do yet
+
+[NEXT_STEPS.md](NEXT_STEPS.md) lists the known weaknesses and what might fix them. [PERFORMANCE.md](PERFORMANCE.md#what-you-will-and-wont-see) says what each resolution can and can't show.
 
 ## References
 
-- Satoh, M. (2014). Atmospheric Circulation Dynamics and General Circulation Models, 2nd edition. Springer-Praxis. Equation and section numbers in the code ("Satoh eq. 22.2.4" etc.) refer to this book.
+Equation and section numbers in the code, such as "Satoh eq. 22.2.4", refer to Satoh (2014). The book is under copyright, so it is not in the repository.
+
 - Bolton, D. (1980). The computation of equivalent potential temperature. Monthly Weather Review, 108, 1046-1053.
 - Frierson, D. M. W. (2007). The dynamics of idealized convection schemes and their effect on the zonally averaged tropical circulation. Journal of the Atmospheric Sciences, 64, 1959-1976.
 - Frierson, D. M. W., Held, I. M. and Zurita-Gotor, P. (2006). A gray-radiation aquaplanet moist GCM. Part I. Journal of the Atmospheric Sciences, 63, 2548-2566.
-- Held, I. M. and Suarez, M. J. (1994). A proposal for the intercomparison of the dynamical cores of atmospheric general circulation models. Bulletin of the American Meteorological Society, 75, 1825-1830.
 - Geleyn, J.-F. and Hollingsworth, A. (1979). An economical analytical method for the computation of the interaction between scattering and line absorption of radiation. Contributions to Atmospheric Physics, 52, 1-16.
+- Held, I. M. and Suarez, M. J. (1994). A proposal for the intercomparison of the dynamical cores of atmospheric general circulation models. Bulletin of the American Meteorological Society, 75, 1825-1830.
 - Manabe, S. (1969). Climate and the ocean circulation: I. The atmospheric circulation and the hydrology of the earth's surface. Monthly Weather Review, 97, 739-774.
 - Manabe, S. and Strickler, R. F. (1964). Thermal equilibrium of the atmosphere with a convective adjustment. Journal of the Atmospheric Sciences, 21, 361-385.
-- Slingo, J. M. (1987). The development and verification of a cloud prediction scheme for the ECMWF model. Quarterly Journal of the Royal Meteorological Society, 113, 899-927.
+- Satoh, M. (2014). Atmospheric Circulation Dynamics and General Circulation Models, 2nd edition. Springer-Praxis.
 - Simmons, A. J. and Burridge, D. M. (1981). An energy and angular-momentum conserving vertical finite-difference scheme and hybrid vertical coordinates. Monthly Weather Review, 109, 758-766.
+- Slingo, J. M. (1987). The development and verification of a cloud prediction scheme for the ECMWF model. Quarterly Journal of the Royal Meteorological Society, 113, 899-927.
+
+The other papers named on this page are cited in the code, next to what uses them.

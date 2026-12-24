@@ -21,9 +21,11 @@ and atmospheric dynamics.
 
 ### Getting started
 
-To run it, install Python 3.11 or later and double-click `start_claude.bat` (Windows), `start_claude.command` (Mac) or `start_claude.sh` (Linux): it checks for and offers to install what CLAuDE needs, then opens its window.
+Install [Python 3.11 or later](https://www.python.org/downloads/), then double-click `start_claude.bat` (Windows), `start_claude.command` (Mac) or `start_claude.sh` (Linux). It checks for what CLAuDE needs, offers to install anything missing, and opens CLAuDE's window.
 
-The model is in [`model/`](model). [START_HERE.md](docs/START_HERE.md) explains the other ways to run it (from a settings file, or as a stand-alone program) and where everything is; [HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains how the model works, and [CODE_GUIDE.md](docs/CODE_GUIDE.md) what each file does. [HISTORY.md](docs/research/HISTORY.md) is a dated record of the work so far, [CHANGES.md](docs/research/CHANGES.md) lists every change, [NEXT_STEPS.md](docs/NEXT_STEPS.md) the model's weaknesses and what might fix them, and [DRY_CORE_ASSESSMENT.md](docs/research/DRY_CORE_ASSESSMENT.md) how well the current model performs ([DYNAMICS_ASSESSMENT.md](docs/research/DYNAMICS_ASSESSMENT.md): the latest, on Earth's circulation and energy flows). [docs/README.md](docs/README.md) lists all the documents.
+- **[Getting started](docs/GETTING_STARTED.md):** running from a terminal, setting up your own planet, and checking that it works
+- **[How it works](docs/HOW_IT_WORKS.md):** the model and its physics
+- **[All the documentation](docs/README.md)**, including the code guide and the research record
 
 ### I want to contribute!
 

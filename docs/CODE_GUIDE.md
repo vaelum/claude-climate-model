@@ -1,38 +1,117 @@
-# Guide to the existing files
+# Code guide
 
-- advection.py: horizontal and vertical advection of properties such as air temperature (and the flow of air through each Pixel's Boundaries, for the continuity equation).
-- claude_constants.py: a file containing some physical constants, including some (e.g. planetary_radius, luminosity) which could be varied over different runs to simulate different planets.
-- trisk.py: the grid geometry (corners, normals, kites) and operators for the 'trisk' momentum scheme: divergence, gradient, curl, the TRiSK weights that rebuild the wind along each Boundary, and the hyperviscosity.
-- claude_plotting.py: various plotting functions, both to display data in real-time, and for diagnostic purposes.
-- globe_plot.py: the globe view (GlobeView): a map variable in one layer, with the winds as arrows (and optionally the outline of the terrain), on a globe that can be turned by clicking and dragging. The geometry is worked out in advance (the values are interpolated onto a 1-degree latitude-longitude 'texture' once per grid, and which texture point each screen pixel shows once per turn), so a redraw is a matrix multiplication and a look-up, updating the same plot objects rather than building new ones.
-- common_functions.py: simple functions used in calculations elsewhere, such as converting from polar to cartesian coordinates
-- construct_atmosphere.py: kept so that existing scripts that use construct_atmosphere.build_atmosphere() still work; it re-exports the contents of grid.py.
-- convection.py: dry convective adjustment.
-- CLAuDE.pyw: double-click to open the graphical interface without a console window (the same as python main.py --gui; needs Python and the requirements installed). CLAuDE.pyw --self-test checks the model works, writing self_test.txt.
-- build_app.py: builds CLAuDE as a stand-alone Windows program (dist/CLAuDE_model/CLAuDE_model.exe, ~150 MB including its own Python), which opens the graphical interface when double-clicked and needs nothing installed. Needs pip install pyinstaller.
-- check_model.py: automatic checks of the physics against exact answers (hydrostatic balance, energy budget, an atmosphere at rest stays at rest, convective adjustment, conservation of mass, advection, the advection of the wind by itself (a balanced, steadily rotating atmosphere staying steady), saving and loading, changing resolution, and the angular momentum created by the numerics: check 12, from a saved balanced climate, check_balanced_150.npz; energy, check 13; and for terrain, air at rest over a mountain staying at rest, 15, energy with a mountain, 16, and terrain from pictures, saved, loaded and moved onto a finer grid, 17; sea ice freezing and thawing, 18; and water: the saturation humidity, 19; condensation, 20; moist convection, 21; clouds, 22; evaporation and the energy budget with latent heat, 23; the conservation of water, and water switched off giving the dry model, 24; saving, loading and changing resolution with water, 25; and the greenhouse effect computed from the gases, 26; sunlight absorbed by water vapour, 27; uneven layers, 28; the convection trigger options, 29). Run it after changing the physics.
-- dynamics.py: hydrostatic balance (geopotential), the continuity equation (vertical velocity and surface pressure), and the horizontal winds.
-- examples/: example settings files (mid-latitude weather at 1200 pixels, a spin-up into 2400 pixels, a faster-spinning planet).
-- fibonacci_spiral.py: a function which takes in a number, and outputs the locations of that number of points evenly distributed on a sphere (via a Fibonacci spiral).
-- gradient_operators.py: builds, once at startup, the matrices used to calculate horizontal gradients and to interpolate between Pixels and Boundaries (see "Horizontal gradients" below).
-- grid.py: definitions of the Atmosphere, Pixel, and Boundary classes (and Fields, where their variables are stored), and the function build_atmosphere() that constructs the grid and initiates the simulation.
-- gui.py: the graphical interface (python main.py --gui, or CLAuDE.pyw / the stand-alone program): a settings window with three tabs, Run (grid, run length, spin-up, output, physics), Planet (radius, day and year length, axial tilt, gravity, sunlight, albedo with and without clouds, greenhouse effect, sea-level pressure) and Terrain (the height map, the seas, and how they are fitted to the pixels, with a preview: terrain_gui.py), then a window that runs the model with a live plot filling the window, with buttons to run, pause, step forwards and back, save the state, and go back to the settings to set up another run (on the same or a different planet) without restarting. The plot can be switched off (fastest), the zonal mean, or a map or a globe (drag it to turn it) of temperature (of the air in a layer, or of the ground or sea surface), geopotential height, vertical wind, surface or sea-level pressure, the height of the ground, the land fraction or sea ice, and with water the humidity, relative humidity, cloud (in a layer, or the cloud cover), the water vapour in the whole column (precipitable water), the precipitation falling now, evaporation and soil water, in any layer, with **Clouds** (white, as thick as the cloud cover) and **Rain falling** (in a weather radar's colours: green, yellow, then red as it gets heavier) drawn over any of them, chosen from drop-down menus; with terrain, a Coastlines box draws its outline (terrain.outline: the coastlines traced on the land map, or contours of the ground on a planet with no seas) on the map and globe; a Pixel centres box marks the pixel centres as red dots; and North pole / South pole buttons turn the globe to look straight down on either pole (longitude 0 at the bottom of the north pole's view, at the top of the south's). While running, the plot is redrawn at most every output.plot_every_seconds (default 2 s) of real time.
-- claude_icon.ico: the program's icon (the globe emoji, from Windows' Segoe UI Emoji font).
-- main.py: the program to run: reads a settings file and runs the model (see Running it in [model/README.md](../model/README.md#running-it)).
-- model_run.py: ModelRun, a whole run as set up in a settings file: builds the grid (or loads a saved state), steps the model forward, switches from the spin-up grid to the full grid, and saves the state regularly. Used by main.py and gui.py.
-- parallel.py: sharing work between processor cores. by_layer(function, values) works out a function that treats each layer separately (the hyperviscosity's LU solve, the largest single cost of a timestep) for groups of layers at the same time, on up to run.cores cores (set in the settings; "auto": half the processors the computer reports). The layers are always grouped the same way, so the results are exactly the same whatever the number of cores.
-- regression_test.py, regression_baseline.npz, regression_baseline_moist.npz: two 10-day runs (a dry planet that is all land, and an ocean planet with water) whose results are compared with saved baselines, to catch any unintended change to the model's results.
-- regrid.py: moving a model state onto a different grid (more or fewer pixels and/or layers), e.g. after a spin-up at low resolution.
-- run_settings.py: reading (and writing) settings files, and the default settings. apply_planet() sets the planet's constants in claude_constants.py; the model reads them (as constants.GRAVITY etc.) whenever it uses them, so they can be changed between runs in the same session.
-- saving.py: saving the model state to a file and loading it again, so a run can be carried on later.
-- settings.toml: the settings for a run, with an explanation of each.
-- simulation.py: contains the basic functions governing the simulation, including run(), which moves the model forward one timestep.
-- standard_atmosphere.txt: global reference for Earth's atmosphere of three variables at specified heights (in km). These variables are, in order: temperature (in Kelvin), density (in kg/m^3), and pressure (in Pa).
-- moisture.py: water: water vapour carried by the winds, evaporation, condensation and rain, moist convection and clouds (see Water in [HOW_IT_WORKS.md](HOW_IT_WORKS.md)). Each process can be switched off in the settings ([physics]), and with moisture off there is no water at all (a dry run).
-- land_sea_processes.py: processes of the surface that depend on whether it is land or sea and change as the climate changes, one function each with its constants beside it, run once per timestep by update(): so far, sea ice (see Terrain in [HOW_IT_WORKS.md](HOW_IT_WORKS.md)). Further processes (e.g. snow on land) go here in the same way.
-- overturning.py: the ocean's overturning circulation for the slab sea ([physics] ocean_overturning, off by default): heat carried from the warm seas to the cold ones, melting their ice from below; "latitudes" for an Earth-like planet, "coldest" for any planet (tidally locked, or tilted far over), as the sinking water is found from the sea's temperatures, not its latitude.
-- snow.py: snow on land ([physics] snow_on_land, on by default since 9 Dec 2026): below freezing the land's precipitation is kept as snow, melted by the ground's heat, and brightening the land (less under forests). See Land and sea below.
-- terrain.py: the planet's terrain from pictures: reading the height map (and land map), turning grey into height, each pixel's average height and land fraction, smoothing away features too small for the grid, and placing extra pixels where the terrain is steepest (see Terrain in [HOW_IT_WORKS.md](HOW_IT_WORKS.md)).
-- terrain_gui.py: the Terrain tab of the settings window, with what is needed, how it is used, and a preview of the terrain on the model's pixels.
-- maps/: the bundled Earth height map (NASA Blue Marble topography, from SRTM, 4096 x 2048: black is sea level and white 6890 m, 27 m per grey level; the original, srtm_ramp2, has sea level at grey 23 and cuts off peaks above ~6900 m, calibrated against 20 lakes, salt flats and ice-sheet summits of known height to within 23 m) and land map, used by examples/earth.toml.
-- thermodynamics.py: the temperature equation - radiation (with the sunlight the clouds reflect), and the sensible and latent heat fluxes from the ground. (The heating and cooling of air by compression and expansion is calculated with the winds, in dynamics.py.)
+This page says what each file in [`model/`](../model) does and how the data is held, so that you can find the code for a process and change it. For the physics itself, read [How it works](HOW_IT_WORKS.md).
+
+CLAuDE is written in Python because it is easy to read, even if it isn't the fastest language. One process should be one function that a newcomer can follow.
+
+## Where to start reading
+
+`simulation.run()` moves the model forward one timestep by calling each process in order. Read it first, then follow the call you are interested in.
+
+To change something:
+
+1. Find the process in the tables below.
+2. Change its function, or a constant at the top of its file or in `claude_constants.py`.
+3. Run `python check_model.py` and `python regression_test.py` (see [Check that it works](GETTING_STARTED.md#check-that-it-works)).
+
+A new process should be its own function, off until it is tested, with a new check. Processes of the land or sea surface belong in `land_sea_processes.py` or beside it.
+
+## The files
+
+### Running the model
+
+| File | What it does |
+|---|---|
+| `main.py` | The program to run: reads a settings file and runs the model |
+| `start_claude.py` | Checks for Python and the packages, offers to install them, and opens the window; the `start_claude` files in the main folder call it |
+| `CLAuDE.pyw` | Opens the window without a console; `--self-test` checks that the model works and writes `self_test.txt` |
+| `settings.toml` | The settings for a run, each explained |
+| `run_settings.py` | Reads and writes settings files, holds the defaults, and sets the planet's constants |
+| `model_run.py` | `ModelRun`, a whole run: builds the grid or loads a saved state, steps forward, switches from the spin-up grid, saves regularly |
+| `simulation.py` | `run()`, one timestep |
+| `parallel.py` | Shares the slowest calculation between processor cores; the results are the same whatever the number |
+| `examples/` | Example settings: Earth, mid-latitude weather, a spin-up into 2,400 pixels, a faster-spinning planet |
+
+### The grid and the state
+
+| File | What it does |
+|---|---|
+| `grid.py` | The `Atmosphere`, `Pixel`, `Boundary` and `Fields` classes, and `build_atmosphere()`, which makes the grid |
+| `fibonacci_spiral.py` | Spreads points evenly over a sphere |
+| `gradient_operators.py` | Builds the matrices for gradients and interpolation, once at the start |
+| `trisk.py` | The geometry and operators of the wind scheme, and the hyperviscosity |
+| `terrain.py` | Reads height and land maps, fits them to the pixels, places extra pixels |
+| `maps/` | The bundled maps of Earth's height and land |
+| `regrid.py` | Moves a state onto a different grid |
+| `saving.py` | Saves a state to a file and loads it again |
+| `construct_atmosphere.py` | Keeps older scripts working; passes on the contents of `grid.py` |
+| `common_functions.py` | Small shared calculations, such as converting coordinates |
+
+### The physics
+
+| File | What it does |
+|---|---|
+| `claude_constants.py` | Physical constants, and those that make a planet, such as its radius |
+| `thermodynamics.py` | Temperature: radiation, the greenhouse effect, and heat from the ground |
+| `dynamics.py` | The winds, hydrostatic balance and the surface pressure |
+| `advection.py` | Carrying heat, water or a tracer with the wind |
+| `boundary_layer.py` | Turbulent mixing near the ground, and the ground's drag |
+| `convection.py` | Dry convection |
+| `moisture.py` | Water: evaporation, moist convection, rain and clouds |
+| `land_sea_processes.py` | What the surface is like: sea ice, heat capacity and albedo |
+| `snow.py` | Snow on land |
+| `ocean.py` | The ocean moving heat near the surface (off by default) |
+| `overturning.py` | The ocean's overturning circulation (off by default) |
+
+### The window and the plots
+
+| File | What it does |
+|---|---|
+| `gui.py` | The window: settings, then a live plot with controls |
+| `terrain_gui.py` | The window's Terrain tab, with a preview |
+| `claude_plotting.py` | The plots, for live display and for diagnosis |
+| `globe_plot.py` | The globe that turns when dragged |
+
+### Tests and packaging
+
+| File | What it does |
+|---|---|
+| `check_model.py` | 54 numbered checks of the physics against exact answers; `check_balanced_150.npz` is a settled climate they start from |
+| `regression_test.py` | Two 10-day runs, one dry and one with water, compared with the saved `regression_baseline*.npz` |
+| `build_app.py` | Builds the stand-alone Windows program |
+| `requirements.txt` | The packages CLAuDE needs, and the versions it was tested with |
+| `standard_atmosphere.txt` | Earth's temperature, density and pressure by height, for reference |
+| `claude_icon.ico` | The program's icon |
+
+The height map is NASA's Blue Marble topography (from SRTM), 4,096 × 2,048 pixels, with 27 m to each grey level. Black is sea level and white is 6,890 m, so the highest peaks are cut off. It was checked against 20 lakes, salt flats and ice sheets of known height, to within 23 m.
+
+## How the data is held
+
+All the physics is calculated for every pixel, or every boundary, at once. The values are in arrays with one row per pixel or boundary and one column per layer, starting from the ground:
+
+- `atmosphere.pixel_fields` holds temperature, humidity, surface pressure and so on;
+- `atmosphere.boundary_fields` holds the winds.
+
+You can also look at one pixel at a time. `pixel.air_temp`, `pixel.ground_temp` and `boundary.wind_u` read and write that row of the same arrays, so a change in one is a change in the other.
+
+`atmosphere.levels` holds the σ of the middle of each layer, and `atmosphere.interfaces` the σ between them. The `Atmosphere` also keeps lists of each variable by layer, for plotting.
+
+## Using the model from your own script
+
+```py
+from grid import build_atmosphere
+
+atmosphere = build_atmosphere(600, n_levels=20)
+```
+
+`build_atmosphere()` can also take `extra_points`, a list of (longitude, colatitude) pairs in radians for finer detail, `dt` for a timestep of your own in seconds, and `gradient_method`. Its docstring gives the full list.
+
+The planet's constants are read each time they are used, as `constants.GRAVITY` and so on. They can therefore change between runs in one session.
+
+## Saved states
+
+`saving.save_state(path, atmosphere, time, sun_lon)` writes everything into one compressed numpy file (`.npz`): every variable, the time, the terrain, and how the grid was made. `saving.load_state(path)` rebuilds the same grid and fills it. A run that is saved, loaded and carried on gives exactly the same results as one that was never interrupted (check 8).
+
+The file can be read without the model, with `numpy.load`. It includes the positions of the boundaries and the σ of each layer for that purpose.
+
+`regrid.change_resolution(atmosphere, n_points, n_levels)` moves a state onto a different grid; [How it works](HOW_IT_WORKS.md#moving-to-a-finer-grid) explains how.

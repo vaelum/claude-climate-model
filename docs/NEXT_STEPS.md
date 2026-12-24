@@ -303,6 +303,8 @@ Measured again on the new default (23 Nov, the table above):
 - **Planets tilted 90 degrees become unstable** after ~5 years at 1,200 pixels (surface pressure negative near a pole, at the automatic timestep; `DYNAMICS_ASSESSMENT.md` section 38.4). A shorter timestep is the first thing to try (**S**).
 - **A run carried on from a saved state keeps the state's timestep.** `[grid] timestep` is applied only at the switch from the spin-up grid. To change it, edit `dt` in the state file, or fix `model_run.py` (**S**).
 - **`UPWIND_PRESSURE_ORDER = 2` is unstable at 2,400 pixels and above** at the automatic timestep. If it is ever adopted, check 43 must pin order 1 for its "off" case.
+- **Winds over ice sheets are too strong.** Cold air flowing down Antarctica in winter averaged 16 m/s near the ground and reached 66 m/s (observed: at most 20-30), and the winter vortex near the model's top reached ~180 m/s. This was measured in October 2026, before the boundary layer, and has not been measured again. The drag doesn't depend on how stable the air is, as it does on Earth, where a strong inversion weakens it.
+- **Old code is still commented out,** mainly in `claude_plotting.py`. Only active lines should remain (**S**).
 - **Check 12** (the numerics' angular momentum) is measured at the 1-day hyperviscosity it was calibrated with. The default 3 days roughly doubles the drift.
 
 ## 9. Speed
