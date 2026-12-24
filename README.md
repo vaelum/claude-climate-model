@@ -25,7 +25,7 @@ Install [Python 3.11 or later](https://www.python.org/downloads/), then double-c
 
 - **[Getting started](docs/GETTING_STARTED.md):** running from a terminal, setting up your own planet, and checking that it works
 - **[How it works](docs/HOW_IT_WORKS.md):** the model and its physics
-- **[All the documentation](docs/README.md)**, including the code guide and the research record
+- **[All the documentation](docs/README.md)**, including the code guide, the glossary and the research record
 
 ### I want to contribute!
 

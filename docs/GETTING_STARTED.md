@@ -54,7 +54,7 @@ The times depend on your computer: the longer ones were measured on an older des
 
 ## What you will see
 
-While the model runs, a plot shows the atmosphere averaged around each line of latitude. Latitude runs along the bottom and height up the side. The height is given as σ (sigma), the fraction of the air that lies above: 1 is the ground and 0.2 is about 12 km up.
+While the model runs, a plot shows the atmosphere averaged around each line of latitude. Latitude runs along the bottom and height up the side. The height is given as σ ([sigma](GLOSSARY.md#sigma-σ)), the fraction of the air that lies above: 1 is the ground and 0.2 is about 12 km up.
 
 - **Colours:** temperature.
 - **White lines:** the east-west wind in m/s. Solid lines blow from the west, dashed lines from the east.
@@ -74,7 +74,7 @@ A settings file controls everything about a run: the grid, the length, what to s
 
 [`model/examples/`](../model/examples) has some to start from. The window from `python main.py --gui` changes the same settings.
 
-By default, a run spends its first 90 days on a coarser grid. This spin-up lets the climate settle quickly before the full grid takes over.
+By default, a run spends its first 90 days on a coarser grid. This [spin-up](GLOSSARY.md#spin-up) lets the climate settle quickly before the full grid takes over.
 
 ### Mountains and seas
 

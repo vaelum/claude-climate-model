@@ -4,9 +4,9 @@ CLAuDE simulates the atmosphere of a rocky, perfectly round planet. This page st
 
 ## Overview
 
-The model divides the planet's surface into cells called pixels, 1,200 by default. Above each pixel stands a column of air, cut into 20 layers. For each piece of air the model stores its temperature and humidity; for each edge between two pixels, a boundary, it stores the wind.
+The model divides the planet's surface into cells called [pixels](GLOSSARY.md#pixel), 1,200 by default. Above each pixel stands a column of air, cut into 20 [layers](GLOSSARY.md#layer). For each piece of air the model stores its temperature and humidity; for each edge between two pixels, a [boundary](GLOSSARY.md#boundary), it stores the wind.
 
-Time moves forward in small jumps, or timesteps, of at most 17 minutes. In each one, the model works out:
+Time moves forward in small jumps, or [timesteps](GLOSSARY.md#timestep), of at most 17 minutes. In each one, the model works out:
 
 1. **Sunlight and heat.** The sun warms the ground, the ground warms the air, and both lose heat to space.
 2. **Wind.** Differences in pressure push the air, the planet's rotation turns it, and the ground slows it.
@@ -30,7 +30,7 @@ The pixel centres are spread evenly over the planet along a Fibonacci spiral (`f
 
 ### Vertical layers
 
-The height of a layer is given as σ, or sigma: the pressure there as a fraction of the pressure at the ground. At the ground σ is 1, and at the top of the atmosphere it is 0. The layers therefore follow the ground: they rise over a mountain, and none of them runs into it. There is less air above a mountain, so each layer holds less of it there.
+The height of a layer is given as σ, or [sigma](GLOSSARY.md#sigma-σ): the pressure there as a fraction of the pressure at the ground. At the ground σ is 1, and at the top of the atmosphere it is 0. The layers therefore follow the ground: they rise over a mountain, and none of them runs into it. There is less air above a mountain, so each layer holds less of it there.
 
 By default the 20 layers are evenly spaced in σ, so each holds the same share of the column's air. The setting `level_spacing` can also make them finer near the ground and the top, or take a list. In tests, 20 even layers suited the physics best, and 15 stretched ones were nearly as good at three-quarters of the cost ([RADIATION_ASSESSMENT.md, section 4](research/RADIATION_ASSESSMENT.md#4-the-layers)).
 
@@ -56,7 +56,7 @@ The method is called local RBF-FD. The weights come from at least 25 nearby poin
 
 ## Sunlight and heat
 
-The temperature equation is in `thermodynamics.update_temp()`. The grey radiation scheme is based on [Frierson, Held and Zurita-Gotor (2006)](https://www.gfdl.noaa.gov/bibliography/related_files/dmwf0601.pdf), with changes.
+The temperature equation is in `thermodynamics.update_temp()`. The [grey](GLOSSARY.md#grey-radiation) radiation scheme is based on [Frierson, Held and Zurita-Gotor (2006)](https://www.gfdl.noaa.gov/bibliography/related_files/dmwf0601.pdf), with changes.
 
 ### Sunlight
 
@@ -67,13 +67,13 @@ On its way down, the sunlight meets:
 - **the high atmosphere,** which absorbs 5% of it, as ozone does on Earth (`moisture.OZONE_ABSORPTION`);
 - **water vapour,** which absorbs a share that depends on the water in the sun's slanting path (Lacis and Hansen 1974), about 15% in the moist tropics. It warms each layer in proportion to its water;
 - **clouds,** which reflect 47% of the light that falls on them;
-- **the surface,** which reflects its albedo: 13% for ground and sea, and more for ice and snow.
+- **the surface,** which reflects its [albedo](GLOSSARY.md#albedo): 13% for ground and sea, and more for ice and snow.
 
 The first two need a planet with water and `vapour_absorbs_sunlight` on; the third needs clouds too. Without clouds, a single planet-wide `albedo` (0.3) stands for clouds and ground together.
 
 ### Heat radiated to space
 
-Air and ground give off heat as infrared, or longwave, radiation. Each layer lets through a fraction exp(−optical depth) of the radiation that enters it, absorbs the rest, and radiates as a black body in proportion. The fluxes are worked out on the interfaces between layers, and each layer is warmed or cooled by the difference between what enters and what leaves. The scheme treats all infrared wavelengths alike, which is what 'grey' means.
+Air and ground give off heat as infrared, or longwave, radiation. Each layer lets through a fraction exp(−[optical depth](GLOSSARY.md#optical-depth)) of the radiation that enters it, absorbs the rest, and radiates as a black body in proportion. The fluxes are worked out on the interfaces between layers, and each layer is warmed or cooled by the difference between what enters and what leaves. The scheme treats all infrared wavelengths alike, which is what 'grey' means.
 
 ### The greenhouse effect
 
@@ -105,7 +105,7 @@ Here $\rho$ is the density of the air, $c_p$ its heat capacity and $V$ the wind 
 Land warms and cools quickly, the sea slowly:
 
 - **Land** has two layers of ground: a thin one that follows the day, over a deep one that keeps the longer average (Deardorff 1978). Its surface swings by roughly 10-15 K a day.
-- **The sea** is a 50 m deep layer of still water, which takes about a year to follow a change. During the spin-up it is a tenth as deep, so that it settles in weeks rather than years.
+- **The sea** is a 50 m deep layer of still water, which takes about a year to follow a change. During the [spin-up](GLOSSARY.md#spin-up) it is a tenth as deep, so that it settles in weeks rather than years.
 
 A coastal pixel has a share of each. The temperature 2 m above the ground, where weather stations measure, is worked out from the ground and the lowest layer (Monin-Obukhov similarity).
 
@@ -119,7 +119,7 @@ Once a climate has settled, `thermodynamics.energy_budget(atmosphere)` gives the
 
 ### What pushes the air
 
-The scheme is called TRiSK (Thuburn et al. 2009; Ringler et al. 2010), and the MPAS model uses it on the same kind of grid. Only the wind *across* each boundary, $u$, is stepped forward, since that is what carries air between pixels:
+The scheme is called [TRiSK](GLOSSARY.md#trisk) (Thuburn et al. 2009; Ringler et al. 2010), and the MPAS model uses it on the same kind of grid. Only the wind *across* each boundary, $u$, is stepped forward, since that is what carries air between pixels:
 
 ```math
 \begin{split}
@@ -130,8 +130,8 @@ The scheme is called TRiSK (Thuburn et al. 2009; Ringler et al. 2010), and the M
 
 | Term | Meaning |
 |---|---|
-| $(\zeta + f) u^\perp$ | the turning of the wind: $f$ by the planet's rotation (the Coriolis effect), $\zeta$ by the wind's own spin; $u^\perp$ is the wind along the boundary |
-| $\partial (K + \Phi) / \partial n$ | the change from one pixel to the other of kinetic energy $K$ and geopotential $\Phi$ (gravity × height) |
+| $(\zeta + f) u^\perp$ | the turning of the wind: $f$ by the planet's rotation (the [Coriolis effect](GLOSSARY.md#coriolis-effect)), $\zeta$ by the wind's own spin; $u^\perp$ is the wind along the boundary |
+| $\partial (K + \Phi) / \partial n$ | the change from one pixel to the other of kinetic energy $K$ and [geopotential](GLOSSARY.md#geopotential) $\Phi$ (gravity × height) |
 | $R T \partial \ln p_s / \partial n$ | the push from differences in surface pressure $p_s$ |
 | $\dot\sigma \partial u / \partial \sigma$ | wind carried up or down from other layers |
 
@@ -147,21 +147,21 @@ Where four pixels almost meet, a boundary can be a thousandth of the usual lengt
 
 ### Smoothing the smallest scales
 
-Motion piles up at the smallest scale the grid can hold, as noise. Hyperviscosity removes it: a smoothing (∇⁴) that acts strongly on the finest scale and hardly at all on larger ones (`trisk.build_hyperviscosity()`). It damps the finest scale over 3 days where pixels are 1,850 km apart, and faster in proportion where they are closer.
+Motion piles up at the smallest scale the grid can hold, as noise. [Hyperviscosity](GLOSSARY.md#hyperviscosity) removes it: a smoothing (∇⁴) that acts strongly on the finest scale and hardly at all on larger ones (`trisk.build_hyperviscosity()`). It damps the finest scale over 3 days where pixels are 1,850 km apart, and faster in proportion where they are closer.
 
-Left as it is, this smoothing would also slow the rotation of the whole atmosphere, and with it the planet's total angular momentum. The smoothing is shifted, as in spectral models, to leave that rotation alone (`trisk.HYPERVISCOSITY_KEEPS_ROTATION`).
+Left as it is, this smoothing would also slow the rotation of the whole atmosphere, and with it the planet's total [angular momentum](GLOSSARY.md#angular-momentum). The smoothing is shifted, as in spectral models, to leave that rotation alone (`trisk.HYPERVISCOSITY_KEEPS_ROTATION`).
 
 ### Friction and the boundary layer
 
 The ground slows the air with a drag proportional to the square of the wind speed, and stronger over land than over the smoother sea (coefficients 0.0025 and 0.0012). It acts on the lowest layer.
 
-The boundary layer scheme (`boundary_layer.py`) then mixes heat, water and wind through the lowest kilometre or two, as turbulence does (Frierson et al. 2006). The mixing reaches higher by day, when the ground is warm, and is weak on still nights.
+The [boundary layer](GLOSSARY.md#boundary-layer) scheme (`boundary_layer.py`) then mixes heat, water and wind through the lowest kilometre or two, as turbulence does (Frierson et al. 2006). The mixing reaches higher by day, when the ground is warm, and is weak on still nights.
 
-With `boundary_layer = false`, there is no such mixing, and friction instead acts on all the air below σ = 0.7, weakening with height. The setting `surface_drag` then chooses its form: `"linear"`, the fixed rates of the Held and Suarez (1994) benchmark; `"quadratic"`, the square law; or `"mixed"`, the square law over land only.
+With `boundary_layer = false`, there is no such mixing, and friction instead acts on all the air below σ = 0.7, weakening with height. The setting `surface_drag` then chooses its form: `"linear"`, the fixed rates of the [Held and Suarez](GLOSSARY.md#held-suarez-test) (1994) benchmark; `"quadratic"`, the square law; or `"mixed"`, the square law over land only.
 
 ### The sponge layer
 
-The model has a lid at the top of the atmosphere, and without help spurious winds grow beneath it. A sponge layer damps the wind above σ = 0.2, more strongly towards the lid.
+The model has a lid at the top of the atmosphere, and without help spurious winds grow beneath it. A [sponge layer](GLOSSARY.md#sponge-layer) damps the wind above σ = 0.2, more strongly towards the lid.
 
 By default (`sponge = "waves"`), it damps mostly the departures from the average around each line of latitude, over 1 day at the lid. The average itself is damped a tenth as fast: without any damping it could run away over a cold pole. The momentum this takes out is put back lower in the same column (after Shepherd and Shaw 2004), because otherwise the surface winds would have to supply it. `sponge = "all"` damps the whole wind, which halves the jets.
 
@@ -193,7 +193,7 @@ You can build a planet from its physical properties. Star brightness falls with 
 
 ## Carrying heat and water
 
-The wind carries temperature and humidity along (advection). `advection.py` does this for any quantity.
+The wind carries temperature and humidity along ([advection](GLOSSARY.md#advection)). `advection.py` does this for any quantity.
 
 ### From pixel to pixel
 
@@ -221,7 +221,7 @@ When the ground heats the lowest air enough, warm air lies under colder air and 
 
 ### Moist convection
 
-Damp air has fuel of its own: when its water condenses, it warms, and keeps rising. This is how thunderstorms work, and `moisture.convect()` uses the simplified Betts-Miller scheme of Frierson (2007).
+Damp air has fuel of its own: when its water condenses, it warms, and keeps rising. This is how thunderstorms work, and `moisture.convect()` uses the simplified [Betts-Miller scheme](GLOSSARY.md#betts-miller-scheme) of Frierson (2007).
 
 1. Air from the lowest layer is lifted. It cools as dry air does until it is saturated, then more slowly as its water condenses and falls out.
 2. If the lifted air would be warmer than its surroundings, and so has energy to rise, the column convects.
@@ -237,7 +237,7 @@ Rising air also takes its momentum with it. Where deep convection rains, the win
 
 ## Water
 
-Water vapour is held as specific humidity, in kg per kg of air. It comes only from the sea and from ground that rain has wetted, so a planet without seas stays dry. In that case, or with `moisture = false`, the model is exactly the dry model.
+Water vapour is held as [specific humidity](GLOSSARY.md#specific-humidity), in kg per kg of air. It comes only from the sea and from ground that rain has wetted, so a planet without seas stays dry. In that case, or with `moisture = false`, the model is exactly the dry model.
 
 The water in the air changes only by evaporation and rain (check 24). Its weight is not counted in the mass of the air. Now and then transport leaves a tiny negative humidity in very dry air; the shortfall is taken from the rest of the column, or if need be from all the air.
 
@@ -267,7 +267,7 @@ The saved states hold both the current rain and the total since the start of the
 
 ### Clouds
 
-A layer is partly cloudy above 80% relative humidity and fully cloudy at 100%. Rain from convection adds cloud (Slingo 1987), and so does a strong temperature inversion over the sea, as with the low cloud off California (Klein and Hartmann 1993). Neighbouring cloudy layers overlap as much as they can, separate ones at random (`moisture.update_clouds()`).
+A layer is partly cloudy above 80% [relative humidity](GLOSSARY.md#relative-humidity) and fully cloudy at 100%. Rain from convection adds cloud (Slingo 1987), and so does a strong temperature inversion over the sea, as with the low cloud off California (Klein and Hartmann 1993). Neighbouring cloudy layers overlap as much as they can, separate ones at random (`moisture.update_clouds()`).
 
 Clouds reflect sunlight, some of which bounces between cloud and ground. The ground absorbs `S (1 − C a_c)(1 − a_s) / (1 − a_s C a_c)`, where `S` is the sunlight reaching the clouds, `C` the cloud cover, and `a_c` and `a_s` the albedos of cloud and surface. When this was calibrated, Earth's overall albedo came out at 0.291 (measured: 0.29-0.30) with about 61% of the sky cloudy (measured: about 67%).
 
@@ -318,7 +318,7 @@ Thinner air over high ground also has a weaker greenhouse effect, scaled by each
 
 ## The timestep
 
-A pressure wave must not cross more than about one pixel per step, or errors grow: the surface pressure swings ever wider, and the model stops with a message that says so (a blow-up). In tests the limit was 2.2-2.5 seconds per kilometre between the two closest pixel centres.
+A pressure wave must not cross more than about one pixel per step, or errors grow: the surface pressure swings ever wider, and the model stops with a message that says so (a [blow-up](GLOSSARY.md#blow-up)). In tests the limit was 2.2-2.5 seconds per kilometre between the two closest pixel centres.
 
 The model picks 2 seconds per kilometre, and never more than 17 minutes. Grids of 150 pixels use the full 17 minutes; at 2,400 pixels, where the closest centres are 404 km apart, the limit is about 13 minutes. Below the limit, the length hardly matters: runs with steps from 255 to 3,570 seconds had the same climate to within 0.1 K.
 
