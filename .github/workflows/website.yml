@@ -1,12 +1,12 @@
 # Builds the website as one file and publishes it on GitHub Pages, on every push to
-# main, or by hand from the Actions tab. To use it in another copy of the
+# the branches below, or by hand from the Actions tab. To use it in another copy of the
 # repository, choose "GitHub Actions" as the source under Settings > Pages; a branch
 # other than the default one must also be allowed under Settings > Environments > github-pages.
 name: Website
 
 on:
   push:
-    branches: [main]
+    branches: [main, github-pages]
   workflow_dispatch:
 
 permissions:
@@ -31,10 +31,8 @@ jobs:
         run: |
           website/venv/bin/python website/test_docs_sections.py
           website/venv/bin/python website/test_bundle.py
-      - name: Make it the start page
-        run: |
-          mkdir _site
-          cp website/CLAuDE_website.html _site/index.html
+      - name: Add the credit and make it the start page
+        run: python website/preview.py
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
