@@ -19,6 +19,8 @@ NOT_IN_REPOSITORY = [
     'output/',                         # made by a run
     'model/dist/CLAuDE_model/',        # made by build_app.py
     'self_test.txt',                   # written by CLAuDE.pyw --self-test
+    'website/venv/', 'website/site/',  # made by website/website.py
+    'my_run.toml',                     # an example of a name to choose
     'path/to/file.py',                 # a placeholder
 ]
 
@@ -105,10 +107,11 @@ def check_paths(doc, text, files, folders):
     for pattern in LINKS:               # link targets are checked as links
         text = pattern.sub(lambda m: m.group().replace(m.group(1), ' ' * len(m.group(1))) if m.group(1) else m.group(), text)
     known = files | folders
+    names = {posixpath.basename(f) for f in files}      # a file can be named without its folder
     for pattern in (FILE_PATH, FOLDER_PATH):
         for m in pattern.finditer(text):
             path = m.group(1)
-            if path in NOT_IN_REPOSITORY:
+            if path in NOT_IN_REPOSITORY or path in names:
                 continue
             places = [posixpath.normpath(posixpath.join(base, path)) for base in [posixpath.dirname(doc)] + PATH_BASES]
             if not any(p in known or ('*' in p and fnmatch.filter(known, p)) for p in places):
